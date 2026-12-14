@@ -9,6 +9,13 @@ export { decodeRaster };
 
 const COLOR = { out: "#E6E2D2", rough: "#6E8B50", fairway: "#93B567", green: "#B9D47C", tee: "#A7C978", bunker: "#E3D5B4", water: "#2F5566", trees: "#4F6B3A", path: "#C9C5B6", redline: "#6E8B50", ink: "#6E8B50" };
 const YD = 0.9144;
+/** Text colour for a chip filled with `hex`: ink on light tees (White, Yellow), white on dark ones (Blue, Red). */
+function inkOn(hex) {
+  const n = parseInt(String(hex).replace("#", "").padEnd(6, "0").slice(0, 6), 16);
+  const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return L > 0.4 ? "#152A24" : "#FFFFFF";
+}
 
 export function webglAvailable() {
   try { const c = document.createElement("canvas"); return !!(window.WebGL2RenderingContext && c.getContext("webgl2")) || !!c.getContext("webgl"); } catch { return false; }
@@ -158,6 +165,8 @@ export class HoleScene {
   clearHole() {
     for (const obj of [...this.scene.children]) if (obj.userData.hole) { this.scene.remove(obj); obj.traverse((o) => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m?.dispose?.()); }); }
     this.labels.forEach((l) => l.el.remove()); this.labels = [];
+    // The label layer belongs to this scene alone: nothing from an earlier hole may stay behind on the map.
+    this.container.querySelector("[data-labels]")?.replaceChildren();
     this.layers = {};
   }
 
@@ -389,8 +398,9 @@ export class HoleScene {
     // Each arc carries its distance, as the club's diagram prints it on the drawn line.
     this.labels = this.labels.filter((l) => { if (l.kind === "arc") { l.el.remove(); return false; } return true; });
     const D = this.distances; const sumApp = D?.approach?.reduce((s, v) => s + v, 0) || 0;
-    const arcLabel = (leg, id, yards, main) => { if (yards == null || !(yards > 0)) return; const at = leg.curve.getPointAt(0.5).add(new THREE.Vector3(0, 1.2, 0)); this.addLabel(id, at, "arc", { yards, main, approx: !!D?.approx }); const l = this.labels[this.labels.length - 1]; if (l?.id === id) { l.leg = leg; l.pending = true; } };
-    if (D) d.tees.forEach((tt, i) => { const y = D.tees?.find((x) => x.id === tt.id)?.yards; arcLabel(legs[i], `arc-tee-${tt.id}`, y != null ? y - sumApp : null, tt.id === t.id); });
+    const arcLabel = (leg, id, yards, main, tee) => { if (yards == null || !(yards > 0)) return; const at = leg.curve.getPointAt(0.5).add(new THREE.Vector3(0, 1.2, 0)); this.addLabel(id, at, "arc", { yards, main, approx: !!D?.approx, tee: tee?.id, color: tee?.color }); const l = this.labels[this.labels.length - 1]; if (l?.id === id) { l.leg = leg; l.pending = true; } };
+    // Tee shots (each tee box to the first landing zone) carry their tee's colour; the approach legs stay neutral.
+    if (D) d.tees.forEach((tt, i) => { const dt = D.tees?.find((x) => x.id === tt.id); const y = dt?.yards; arcLabel(legs[i], `arc-tee-${tt.id}`, y != null ? y - sumApp : null, tt.id === t.id, dt); });
     let at = teeDur + 180;
     for (let i = 2; i < pts.length; i++) {
       const lg = arc(pts[i - 1], pts[i], radius, mat(0.97)); const dur = 650 + lg.dist * 2.2;
@@ -452,16 +462,33 @@ export class HoleScene {
   addLabel(id, pos, kind, extra) {
     const el = this.onLabel?.(kind, extra);
     if (!el) return;
+    // A tee shot's distance chip wears the scorecard colour of its tee, with text that stays readable on it.
+    if (kind === "arc" && extra?.color) { el.classList.add("is-tee"); el.style.setProperty("--tee", extra.color); el.style.setProperty("--tee-ink", inkOn(extra.color)); }
     this.container.querySelector("[data-labels]")?.append(el);
     this.labels.push({ id, pos, el, kind, extra });
   }
   updateLabels() {
     const w = this.container.clientWidth, h = this.container.clientHeight; const v = new THREE.Vector3();
+    const chips = [];
     for (const l of this.labels) {
       v.copy(l.pos).project(this.camera);
       const off = l.hidden || v.z > 1 || v.x < -1.1 || v.x > 1.1 || v.y < -1.1 || v.y > 1.1;
       l.el.hidden = off;
-      if (!off) l.el.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px, ${((1 - v.y) / 2 * h).toFixed(1)}px) translate(-50%, -100%)`;
+      if (off) continue;
+      l.sx = (v.x + 1) / 2 * w; l.sy = (1 - v.y) / 2 * h;
+      if (l.kind === "arc") chips.push(l);
+      else l.el.style.transform = `translate(${l.sx.toFixed(1)}px, ${l.sy.toFixed(1)}px) translate(-50%, -100%)`;
+    }
+    // Distance chips that would land on one another (the four tee shots meet near the landing zone) are
+    // stacked top to bottom with a small gap, so every number and tee colour stays readable.
+    chips.sort((a, b) => a.sy - b.sy);
+    const placed = [];
+    for (const l of chips) {
+      if (!l.bw) { l.bw = l.el.offsetWidth || 56; l.bh = l.el.offsetHeight || 20; }
+      const x0 = l.sx - l.bw / 2, x1 = l.sx + l.bw / 2; let y = l.sy;
+      for (const b of placed) if (x0 < b.x1 + 2 && x1 > b.x0 - 2 && y - l.bh < b.y1 + 2 && y > b.y0 - 2) y = b.y1 + 2 + l.bh;
+      placed.push({ x0, x1, y0: y - l.bh, y1: y });
+      l.el.style.transform = `translate(${l.sx.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }
   }
 

@@ -106,6 +106,9 @@ details.source .kv { margin-top: 10px; }
 /* Distance chips on the 3D shot arcs (the numbers the club prints on its drawn lines). */
 .xp-label.xp-arc { background: rgba(255, 255, 255, .94); color: var(--ink); border-color: rgba(21, 42, 36, .18); font: 600 .74rem/1.1 var(--font-mono); letter-spacing: .02em; padding: 2px 6px; }
 .xp-label.xp-arc.is-sub { opacity: .8; font-weight: 500; font-size: .68rem; }
+/* Tee shots (tee box to the first landing zone) wear their tee's scorecard colour; approach chips stay white. */
+.xp-label.xp-arc.is-tee { background: var(--tee); color: var(--tee-ink); border-color: rgba(21, 42, 36, .35); border-color: color-mix(in srgb, var(--tee) 55%, #152A24); }
+.xp-label.xp-arc.is-tee.is-sub { opacity: .94; }
 :lang(th) .xp-label.xp-arc { font-family: var(--font-body); letter-spacing: 0; }
 
 /* 20 Nov 2026 audit: long tags wrap inside the guide; the 2D note about printed yards shows only in metres;

@@ -102,9 +102,16 @@ function labelFactory(kind, extra) {
   if (kind === "carry") el.dataset.carry = "";
   return el;
 }
-function relabel() { scene?.labels?.forEach((l) => { if (l.kind === "arc" && l.extra) l.el.textContent = arcText(l.extra); }); }
-async function ensureScene() {
-  if (scene || threeFailed) return scene;
+function relabel() { scene?.labels?.forEach((l) => { if (l.kind === "arc" && l.extra) { l.el.textContent = arcText(l.extra); l.bw = 0; } }); scene?.request?.(); }
+// One scene only: selections made while three.js is still downloading share this promise, so no second
+// scene (with its own frozen labels) is ever created.
+let scenePending = null;
+function ensureScene() {
+  if (scene || threeFailed) return Promise.resolve(scene);
+  if (!scenePending) scenePending = makeScene();
+  return scenePending;
+}
+async function makeScene() {
   try {
     sceneMod = await import("./explorer/scene3d.js");
     if (!sceneMod.webglAvailable()) throw new Error("webgl");

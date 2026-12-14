@@ -105,17 +105,23 @@ function holeViewer(box) {
   };
   const setTop = (on) => { topBtn.setAttribute("aria-pressed", String(on)); box.classList.toggle("is-moved", !on); };
   const engage = (on) => { if (!scene) return; scene.setEngaged(on); engageBtn.setAttribute("aria-pressed", String(on)); const s = engageBtn.querySelector("span"); s.textContent = on ? s.dataset.on : s.dataset.off; box.classList.toggle("is-engaged", on); };
-  async function ensure() {
-    if (scene || failed) return scene;
-    try {
-      const mod = await import("./explorer/scene3d.js");
-      if (!mod.webglAvailable()) throw new Error("webgl");
-      scene = new mod.HoleScene(sceneEl, { onLabel: label, reducedMotion: still(), isTouch: touch, transparent: true });
-      sceneEl.addEventListener("scene:ready", () => box.classList.add("is-drawn"));
-      sceneEl.addEventListener("scene:moved", () => { setTop(false); box.classList.add("was-moved"); });
-      sceneEl.addEventListener("scene:lost", () => { failed = true; box.classList.add("no-3d"); setMode("2d"); });
-      return scene;
-    } catch { failed = true; box.classList.add("no-3d"); setMode("2d"); return null; }
+  // One scene only. While three.js is still downloading (slow phones, the preview link), a second hole tap
+  // used to start a second scene; the first kept its labels on screen, frozen. Every caller now shares one promise.
+  let pending = null;
+  function ensure() {
+    if (scene || failed) return Promise.resolve(scene);
+    if (!pending) pending = (async () => {
+      try {
+        const mod = await import("./explorer/scene3d.js");
+        if (!mod.webglAvailable()) throw new Error("webgl");
+        scene = new mod.HoleScene(sceneEl, { onLabel: label, reducedMotion: still(), isTouch: touch, transparent: true });
+        sceneEl.addEventListener("scene:ready", () => box.classList.add("is-drawn"));
+        sceneEl.addEventListener("scene:moved", () => { setTop(false); box.classList.add("was-moved"); });
+        sceneEl.addEventListener("scene:lost", () => { failed = true; box.classList.add("no-3d"); setMode("2d"); });
+        return scene;
+      } catch { failed = true; box.classList.add("no-3d"); setMode("2d"); return null; }
+    })();
+    return pending;
   }
   const getData = (h) => {
     if (!cache.has(h.n)) { const p = fetch(h.model).then((r) => { if (!r.ok) throw new Error("fetch"); return r.json(); }); p.catch(() => cache.delete(h.n)); cache.set(h.n, p); }
