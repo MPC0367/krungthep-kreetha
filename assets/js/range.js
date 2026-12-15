@@ -119,6 +119,8 @@ function init() {
       <p class="small">${T("ปิดช่องเมื่อเก็บถาดแล้ว หรือเมื่อผู้เล่นกลับไปโดยไม่ได้สแกน การปิดช่องไม่คืนถาดที่หักไปแล้ว", "Close the bay once the trays are collected, or when a golfer leaves without scanning. Closing a bay does not refund trays.")}</p>
       <div class="rp-staff-row"><div class="field"><label for="rp-reason">${T("เหตุผล", "Reason")}</label><select class="input" id="rp-reason" data-rp-reason><option value="collected">${T("เก็บถาดแล้ว", "Trays collected")}</option><option value="left">${T("ผู้เล่นกลับโดยไม่ได้สแกน", "Golfer left without scanning")}</option><option value="other">${T("อื่น ๆ", "Other")}</option></select></div><button type="button" class="btn secondary" data-rp-close="${id}">${T("ปิดช่อง", "Close bay")}</button></div></div>`;
   }
+  // The visitor price as the club's poster lists it (content/venues.json); promotions are applied at the counter.
+  const visitorPay = () => (cfg.visitorTray ? T(`ชำระที่เคาน์เตอร์สนามฝึกซ้อม ถาดละ ${cfg.visitorTray / 100} บาท ตามโปสเตอร์ของสมาคม`, `Pay at the range counter: THB ${cfg.visitorTray / 100} a tray, as the club's poster lists.`) : T("ชำระที่เคาน์เตอร์สนามฝึกซ้อม", "Pay at the range counter."));
   const toMin = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
 
   function infoHtml(id) {
@@ -148,7 +150,7 @@ function init() {
       <dl class="rp-confirm"><div><dt>${T("ช่อง", "Bay")}</dt><dd class="num">${id}</dd></div><div><dt>${T("ชั้น", "Floor")}</dt><dd>${esc(f.name)}</dd></div></dl>
       <label class="check"><input type="checkbox" data-rp-ok${draft.ok ? " checked" : ""}><span>${T("ใช่ นี่คือช่องของฉัน", "Yes, this is my bay")}</span></label>
       <div class="rp-qty" role="group" aria-labelledby="rp-qty-l"><span id="rp-qty-l">${T("จำนวนถาด", "Trays")}</span><button type="button" class="rp-step" data-q="-1" aria-label="${T("ลดหนึ่งถาด", "One tray fewer")}"${draft.qty <= 1 ? " disabled" : ""}>&minus;</button><output class="num" data-rp-qty aria-live="polite">${draft.qty}</output><button type="button" class="rp-step" data-q="1" aria-label="${T("เพิ่มหนึ่งถาด", "One tray more")}"${draft.qty >= cfg.trayMax ? " disabled" : ""}>+</button></div>
-      <p class="rp-pay" data-rp-pay>${member() ? T("กำลังตรวจยอดถาดของคุณ", "Checking your tray balance") : T("ชำระที่เคาน์เตอร์สนามฝึกซ้อม ราคาถาดดูได้ที่เคาน์เตอร์", "Pay at the range counter, where tray prices are shown.")}</p>
+      <p class="rp-pay" data-rp-pay>${member() ? T("กำลังตรวจยอดถาดของคุณ", "Checking your tray balance") : visitorPay()}</p>
       <p class="rp-err" data-rp-err role="alert" hidden></p>
       <p class="vn-actions"><button type="submit" class="btn" data-rp-send>${T("ส่งออร์เดอร์", "Send order")}</button><button type="button" class="btn secondary" data-rp-cancel>${T("ยกเลิก", "Cancel")}</button></p>
     </form>`;
@@ -156,7 +158,7 @@ function init() {
   async function fillPay() {
     const el = panel.querySelector("[data-rp-pay]"); if (!el) return;
     const m = member();
-    if (!m) { el.textContent = T("ชำระที่เคาน์เตอร์สนามฝึกซ้อม ราคาถาดดูได้ที่เคาน์เตอร์", "Pay at the range counter, where tray prices are shown."); return; }
+    if (!m) { el.textContent = visitorPay(); return; }
     const bal = await balance();
     el.textContent = bal == null ? T("ถาดจะหักจากยอดคงเหลือของสมาชิก", "Trays come from your member balance.") : T(`ถาดจะหักจากยอดคงเหลือของคุณ เหลือ ${bal} ถาด`, `Trays come from your member balance: ${bal} left.`);
   }

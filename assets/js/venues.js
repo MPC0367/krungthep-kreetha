@@ -196,7 +196,7 @@ if (mc) {
           <h2 class="h3">${esc(T("ภายในคลับเฮาส์สมาชิก", "Inside the members clubhouse"))}</h2>
           <dl class="vn-facts">
             ${row(T("ฟิตเนส", "Gym"), tbc, T("สมาคมยังไม่ได้แจ้งเวลาเปิด", "Opening hours not yet supplied by the club."))}
-            ${row(T("ห้องล็อกเกอร์สมาชิก", "Members' locker room"), tbc, T("สมาคมยังไม่ได้แจ้งเวลาเปิด", "Opening hours not yet supplied by the club."))}
+            <div><dt>${esc(T("ห้องล็อกเกอร์คลับเฮาส์สมาชิก", "Members clubhouse locker room"))}</dt><dd><a href="${link("facilities/lockers/building-1/")}">${esc(T("เวลาเปิด เบอร์โทร และรายละเอียด", "Hours, phone and details"))}</a><span class="vn-note">${esc(T("อาคาร 1 ตามเลขอาคารของสมาคม โทรต่อ 133", "Building 1 in the club's numbering, extension 133"))}</span></dd></div>
             ${row(T("วิธีเข้าใช้", "Getting in"), tbc, T("ระหว่างนี้สอบถามได้ที่สำนักงานสมาคม", "Until then, ask the association office."))}
           </dl>
           <p class="vn-actions"><a class="btn" href="${tel}">${esc(T("โทรหาสำนักงานสมาคม", "Call the association office"))}</a></p>

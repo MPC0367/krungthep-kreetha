@@ -276,7 +276,28 @@
   "rebuild": {
    "architect": "James Robert Vaughan",
    "reopened": "1995-07-01",
-   "source": "S03"
+   "source": "S03",
+   "year": 1994,
+   "president": { "th": "พล.ต.อ. เภา สารสิน", "en": "Police General Phao Sarasin" },
+   "contractor": { "th": "บริษัท ลดา ธนสิน จำกัด", "en": "Lada Thanasin Co., Ltd." }
+  },
+  "history": {
+   "source": "S03 (https://www.krungthepkreetha.co.th/history/, rechecked 2026-12-15)",
+   "projectBegan": 1963,
+   "constructionBegan": 1967,
+   "trialHoles": { "year": 1969, "note": { "th": "เปิดสนามทดลอง 3 หลุมทางด้านตะวันตก โดยใช้หลุม 3 ปัจจุบันเป็นหลุมที่ 1 หลุมที่ 4 เป็นหลุมที่ 2 และหลุมที่ 5 เป็นหลุมที่ 3 และใช้โรงเก็บอุปกรณ์ก่อสร้างเป็นสโมสรชั่วคราว", "en": "Three trial holes opened on the west side: today's 3rd played as the 1st, the 4th as the 2nd and the 5th as the 3rd, with the construction store as a temporary clubhouse." } },
+   "originalDesign": { "th": "พล.ร.ต. เล็ก สุมิตร", "en": "Rear Admiral Lek Sumit" },
+   "constructionDirector": { "th": "ร.อ. อำนวย ทัพพะรังสี", "en": "Captain Amnuay Thapparangsi" },
+   "royalVisit": { "date": "1969-11-27", "time": "15:00", "holes": "10-18", "invitedBy": { "th": "ม.ร.ว. เทพยพงศ์ เทวกุล", "en": "M.R. Thepayapong Devakula" } },
+   "raftPavilion": { "name": { "th": "วัลลภา-วัลละพาร์", "en": "Wanlapha-Wanlapar" }, "lost": "1974-07", "note": "The club's heading spells it วัลลภา-วันละพาร์; the naming sentence spells it วัลลภา-วัลละพาร์, used here." },
+   "ordinaryMembers": { "value": 1212, "note": "As stated on the club's history page; no date given." },
+   "regulations": 2001,
+   "founder": { "th": "นายศักดิ์ ไทยวัฒน์", "en": "Mr Sak Thaiwat", "source": "Statue plaque in the club's photo https://www.krungthepkreetha.co.th/wp-content/uploads/2024/10/269030_2.jpg; the building name อาคารศักดิ์ ไทยวัฒน์ on https://www.krungthepkreetha.co.th/legacy/" }
+  },
+  "legacy": {
+   "source": "https://www.krungthepkreetha.co.th/legacy/ (published 2026-09-16, retrieved 2026-12-15)",
+   "motto": { "th": "สืบสานมรดก สร้างอนาคต", "en": "Honoring Our Legacy, Building Our Future" },
+   "signoff": { "th": "มรดกของเรา บ้านของเรา อนาคตของเรา", "en": "Our Legacy. Our Home. Our Future." }
   }
  },
  "nearby": [

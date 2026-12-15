@@ -341,8 +341,33 @@ html:not(.is-member) [data-reserve-form] { display: none; }
 .vn-shop { display: grid; gap: 16px; align-content: start; min-width: 0; }
 .vn-shop > p { margin: 0; color: var(--ink-2); }
 .vn-shop-tenant { padding-left: clamp(0px, 3vw, 44px); border-left: 1px solid var(--rule); }
-.vn-fallback { display: grid; place-items: center; min-height: 150px; padding: 22px; border: 1px dashed var(--rule-strong); border-radius: 12px; background: repeating-linear-gradient(135deg, transparent 0 10px, rgba(21, 42, 36, .03) 10px 20px); text-align: center; font-size: .9rem; color: var(--ink-3) !important; }
+.vn-shop-tenant { scroll-margin-top: calc(var(--header-h) + 24px); }
+.vn-shop-pic button { display: grid; gap: 8px; width: 100%; border: 0; padding: 0; background: none; text-align: left; color: inherit; }
+.vn-shop-pic img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: var(--sand-soft); }
+.vn-shop-pic .cap { font-size: .84rem; color: var(--ink-3); }
 @media (max-width: 860px) { .vn-shops { grid-template-columns: minmax(0, 1fr); } .vn-shop-tenant { padding-left: 0; border-left: 0; padding-top: 36px; border-top: 1px solid var(--rule-strong); } }
+
+/* Subheads, plain lists, the shops at the range and the tray prices */
+.vn-sub { margin: 10px 0 0; font: 500 1.05rem/1.35 var(--font-body); color: var(--ink); }
+.vn-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.vn-list li { position: relative; padding: 9px 0 9px 20px; border-bottom: 1px solid var(--rule); color: var(--ink-2); }
+.vn-list li::before { content: ""; position: absolute; left: 2px; top: 1.15em; width: 8px; height: 1px; background: var(--evergreen); }
+.vn-tenants { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
+.vn-tenant { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.vn-tenant-pic { display: block; border-radius: 10px; overflow: hidden; background: var(--sand-soft); margin-bottom: 6px; }
+.vn-tenant-pic img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: transform 1.2s var(--ease); }
+.vn-tenant-pic:hover img { transform: scale(1.02); }
+.vn-tenant-n { margin: 0; font: 500 1.02rem/1.3 var(--font-body); }
+.vn-tenant-n a { text-decoration: none; }
+.vn-tenant-n a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.vn-tenant-k { margin: 0; font-size: .88rem; color: var(--ink-3); }
+.vn-tenant-t { margin: 0; font-size: .9rem; }
+:not(:lang(th)) > .vn-tenant-t .num { font-family: var(--font-mono); }
+html.is-paused .vn-tenant-pic img { transition: none; }
+@media (max-width: 380px) { .vn-tenants { grid-template-columns: minmax(0, 1fr); } }
+.vn-prices { display: grid; gap: 14px; margin-top: clamp(32px, 4vw, 52px); max-width: 52rem; }
+.vn-prices > p { margin: 0; }
+.vn-prices .vn-pay { margin-top: 4px; }
 
 .vn-lockers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(32px, 4vw, 64px); margin-bottom: 20px; }
 .vn-locker { display: grid; gap: 20px; align-content: start; min-width: 0; }
