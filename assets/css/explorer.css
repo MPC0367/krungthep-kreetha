@@ -126,3 +126,79 @@ details.source .kv { margin-top: 10px; }
   .xp-toolbar .seg:first-child { display: grid; grid-template-columns: repeat(3, 1fr); }
   .xp-toolbar .seg:first-child button { justify-content: center; min-height: 44px; }
 }
+
+/* ---- Flyover placeholder (every hole; content/flyovers.json). A still with a plain sentence, never a render
+   passed off as footage. ---- */
+.xp-pages { position: absolute; inset: 0; will-change: auto; }
+.xp-fly { position: absolute; inset: 0; background: var(--paper); overflow: hidden; }
+.fly-hold, .fly-film { position: absolute; inset: 0; margin: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.fly-hold img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.85); }
+.fly-hold.is-diagram img { object-fit: contain; background: #E2DECB; filter: none; }
+.fly-hold figcaption { display: grid; gap: 4px; padding: 12px 16px 14px; background: var(--paper); border-top: 1px solid var(--rule); }
+.fly-hold figcaption b { font-weight: 500; line-height: 1.4; }
+.fly-hold figcaption span { font-size: .82rem; color: var(--ink-3); }
+.fly-film video { width: 100%; height: 100%; object-fit: contain; background: #0E1B17; }
+.xp[data-mode="fly"] .xp-compass { display: none; }
+
+/* ---- The portrait yardage book (15 Dec 2026, audit C01): on compact screens the hole page is one page of
+   a book that fits the first screen. Facts on top, the club's diagram fitted between them and the page
+   controls, 3D, photos and the flyover one tap away. Wider screens keep the explorer as it was. ---- */
+.book { display: contents; }
+.book-head, .book-nav, .xp-peek { display: none; }
+.xp-peek { position: absolute; top: 0; bottom: 0; width: 100%; pointer-events: none; background: #E2DECB; }
+.xp-peek[data-side="next"] { left: 100%; }
+.xp-peek[data-side="prev"] { right: 100%; }
+.xp-peek img { width: 100%; height: 100%; object-fit: contain; }
+.xp-peek.is-photo { background: var(--paper); }
+.xp-peek.is-photo img { object-fit: cover; }
+@media (max-width: 760px) {
+  .xp { padding-top: 6px; padding-bottom: 28px; }
+  .xp-bar { margin-bottom: 6px; min-height: 0; }
+  .xp-bar .pn { display: none; }
+  .xp-stage { position: relative; top: auto; z-index: auto; background: none; padding-bottom: 0; gap: 10px; }
+  html:has(.xp) { scroll-snap-type: none; }
+  .book { display: flex; flex-direction: column; gap: 8px; height: var(--book-h, calc(100svh - var(--header-h) - 64px)); min-height: 420px; }
+  .book-head { display: flex; align-items: center; gap: 14px; flex: none; padding: 2px 2px 8px; border-bottom: 1px solid var(--rule-strong); min-width: 0; }
+  .bh-n { font: 400 3.3rem/.8 var(--font-display); color: var(--evergreen); font-variant-numeric: lining-nums tabular-nums; flex: none; }
+  .bh-facts { display: grid; gap: 5px; min-width: 0; }
+  .bh-line { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; font: 500 .76rem/1.25 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+  .bh-line abbr { text-decoration: none; }
+  :lang(th) .bh-line, :lang(zh) .bh-line, :lang(ja) .bh-line { font-family: var(--font-body); letter-spacing: 0; text-transform: none; font-size: .9rem; }
+  .bh-tee { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; font-size: .98rem; min-width: 0; }
+  .bh-tee .tee-dot { margin-right: 0; align-self: center; }
+  .bh-tee .num { font: 500 1.2rem/1.1 var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .book .xp-viewport { order: 1; flex: 1 1 auto; height: auto; min-height: 0; aspect-ratio: auto; }
+  .book .xp-toolbar { order: 2; flex: none; gap: 6px; }
+  .book-nav { order: 3; display: flex; justify-content: space-between; gap: 8px; flex: none; }
+  .book-nav .btn { flex: 1 1 0; min-width: 0; padding: 0 10px; min-height: 44px; }
+  .book .xp-toolbar .seg { padding: 3px; }
+  .book .xp-toolbar .seg:first-child { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .book .xp-toolbar .seg:first-child [data-mode="2d"] { order: -1; }
+  .book .xp-toolbar .seg button { min-height: 40px; padding: 0 4px; font-size: .88rem; }
+  .book .xp-toolbar [data-tees] { grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: 999px; }
+  .book .xp-toolbar [data-tees] button { min-height: 40px; gap: 5px; }
+  .book .xp-toolbar [data-tees] .tee-dot { margin-right: 0; }
+  /* The diagram fills the page; the zoom buttons stay small in its corner; no "tap to rotate" in 2D. */
+  .xp-flat { display: block; }
+  .xp-flat img { display: block; width: 100%; height: 100%; max-width: 100%; object-fit: contain; }
+  .xp-peek:not([hidden]) { display: block; }
+  .xp[data-mode="2d"] .xp-tools .engage { display: none !important; }
+  /* In 2D the zoom buttons (the one-finger alternative to pinching) sit small at the right edge, off the tee and green. */
+  .xp[data-mode="2d"] .book .xp-tools { left: auto; right: 6px; top: 50%; bottom: auto; transform: translateY(-50%); flex-direction: column; }
+  .xp[data-mode="2d"] .book .xp-tools .stack-btns { flex-direction: column; padding: 2px; gap: 0; background: rgba(251, 250, 245, .92); }
+  .xp[data-mode="2d"] .book .xp-tools button.round { width: 38px; height: 38px; font-size: 1.05rem; }
+  .xp-flat, .xp-photos, .xp-fly { touch-action: pan-y; }
+  .xp.is-zoomed .xp-flat { touch-action: none; }
+  .xp.is-pinched .xp-flat, .xp.is-pinched .xp-photos, .xp.is-pinched .xp-fly { touch-action: auto; }
+  .xp-photos .gallery { columns: 1; }
+  .fly-hold figcaption { padding: 10px 12px 12px; }
+  /* The guide follows the book as an ordinary section; its heading stays for screen readers (the book shows it). */
+  .xp-panel { margin-top: 6px; border-radius: var(--radius); box-shadow: none; padding-top: 20px; scroll-snap-align: none; }
+  .xp-panel::before { display: none; }
+  .xp-panel .xp-head { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 360px) {
+  .bh-n { font-size: 2.8rem; }
+  .book-nav .btn { font-size: .86rem; padding: 0 6px; white-space: normal; line-height: 1.15; text-align: center; }
+  .book .xp-toolbar .seg button { font-size: .82rem; }
+}

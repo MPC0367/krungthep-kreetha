@@ -296,5 +296,133 @@
    "th": "Market Place กรุงเทพกรีฑา",
    "en": "Market Place Krungthep Kreetha"
   }
- ]
+ ],
+ "schools": {
+  "note": "Golf schools at the driving range, in the order of the association's shops and services page (S05, retrieved 2026-11-18). Coach names are in Thai as the association publishes them. Programmes, channels and photographs come only from each school's own published material (iSwing: iswinggolfschool.com, checked 2026-12-15; 9vision: the O2 9vision Golf project's verified catalogue). Never copy one school's facts into another's record.",
+  "source": "https://www.krungthepkreetha.co.th/shop-service/",
+  "rangeDesk": "080-392-6032",
+  "items": [
+   {
+    "slug": "vista",
+    "name": "VISTA Golf School",
+    "img": "academy-vista",
+    "tagline": { "th": "โรงเรียนสอนกอล์ฟที่สนามฝึกซ้อม", "en": "A golf school at the driving range" },
+    "phone": null,
+    "phoneNote": { "th": "หน้าเว็บของสมาคมพิมพ์เบอร์ 088-649-3642 ไว้ใต้ชื่อ 360 Development & Golf ซึ่งแสดงอยู่ถัดจาก VISTA จึงยังไม่ยืนยันว่าเป็นเบอร์ของ VISTA ด้วย ระหว่างนี้เคาน์เตอร์สนามฝึกซ้อมช่วยประสานให้ได้", "en": "The association's page prints 088-649-3642 under 360 Development & Golf, listed next to VISTA, so it is not yet confirmed as VISTA's number. Until then, the range desk will put you in touch." },
+    "coaches": [],
+    "status": "verify"
+   },
+   {
+    "slug": "360",
+    "name": "360 Development & Golf",
+    "img": "academy-360",
+    "tagline": { "th": "สตูดิโอพัฒนาวงสวิง เปิดอังคารถึงอาทิตย์", "en": "A swing development studio, open Tuesday to Sunday" },
+    "phone": { "number": "088-649-3642" },
+    "phoneNote": { "th": "เบอร์ตามหน้าเว็บของสมาคม เมื่อโทรกรุณาแจ้งว่าติดต่อ 360 Development & Golf", "en": "As listed on the association's page. When you call, ask for 360 Development & Golf." },
+    "hours": {
+     "rows": { "th": [["อังคาร ถึง อาทิตย์", "เปิดทำการ"], ["จันทร์", "หยุด"]], "en": [["Tuesday to Sunday", "Open"], ["Monday", "Closed"]] },
+     "note": { "th": "ตามหน้าเว็บของสมาคม เวลาเรียนนัดกับสตูดิโอโดยตรง", "en": "As listed by the association. Lesson times are arranged with the studio." }
+    },
+    "coaches": [],
+    "status": "verify"
+   },
+   {
+    "slug": "iswing",
+    "name": "iSwing Golf School",
+    "ownName": "iSWING Golf Academy",
+    "img": "academy-iswing",
+    "tagline": { "th": "โปรผู้สอน 3 ท่าน มีคอร์สสำหรับเด็ก ผู้ใหญ่ และสายแข่งขัน", "en": "Three teaching pros, with courses for juniors, adults and competitive players" },
+    "suits": { "th": "เปิดสอนนักกอล์ฟทุกวัยทุกระดับ ตั้งแต่มือใหม่ไปจนถึงนักกีฬาที่ลงแข่งขัน โดยแบ่งกลุ่มตามโปรผู้สอน เด็กหญิงและสุภาพสตรีเรียนกับโปรพลอย เด็กชายและสุภาพบุรุษเรียนกับโปรจิน ส่วนเยาวชนสายแข่งขันและผู้ใหญ่ที่อยากเจาะลึกเรียนกับโปรเอ็ดดี้", "en": "Golfers of every age and level, from first lessons to competitive players. The school groups students by coach: girls and ladies with Pro Ploy, boys and men with Pro Jin, and competitive juniors and adults who want the detail with Pro Eddie." },
+    "approach": { "th": "สอนตามหลัก Kinematic Sequence Swing ไม่ได้ให้ทุกคนสวิงเหมือนกัน แต่ปรับวงสวิงให้เข้ากับการเคลื่อนไหวและสรีระของแต่ละคน พร้อมวิเคราะห์วงสวิงด้วยระบบ ONFORM", "en": "The school teaches the Kinematic Sequence Swing: not one swing for everyone, but a swing built on how each student's body moves, reviewed on ONFORM swing-analysis software." },
+    "programmes": [
+     { "th": "คอร์สมือใหม่เริ่มต้น", "en": "Beginners' course" },
+     { "th": "คอร์สปรับปรุงพัฒนา", "en": "Improvement course" },
+     { "th": "คอร์สแก้ไขปัญหาเร่งด่วน", "en": "Quick-fix course" },
+     { "th": "คอร์สเด็กหญิงและสุภาพสตรี", "en": "Girls' and ladies' course" },
+     { "th": "คอร์สลูกสั้น Chip & Putt", "en": "Short game: chip and putt" },
+     { "th": "คอร์สเรียนออกรอบ", "en": "On-course lessons" }
+    ],
+    "programmesNote": { "th": "ชื่อคอร์สตามเว็บไซต์ของโรงเรียน ซึ่งแสดงคาบทดลองเรียนและราคาปัจจุบันไว้ด้วย", "en": "Course names as the school lists them on its website, which also shows trial lessons and current prices." },
+    "booking": { "th": "จองบทเรียนกับโรงเรียนผ่าน LINE @iswinggolf ตารางสอนของโปรแต่ละท่านอยู่บนเว็บไซต์ของโรงเรียน", "en": "Lessons are booked with the school through LINE @iswinggolf. Each coach's timetable is on the school's website." },
+    "coaches": [
+     { "th": "โปรเอ็ดดี้ มนตรี บูรณ์เจริญ", "en": "Pro Eddie", "teaches": { "th": "เยาวชนสายแข่งขัน และผู้ใหญ่ที่อยากเจาะลึก", "en": "Competitive juniors, and adults who want the detail" } },
+     { "th": "โปรพลอย (พลอยศรี) วิภาดา ศรีนาคาร์", "en": "Pro Ploy", "teaches": { "th": "เด็กหญิงและสุภาพสตรี", "en": "Girls and ladies" } },
+     { "th": "โปรจิน ชยภัทร สุนทรนนท์", "en": "Pro Jin", "teaches": { "th": "เด็กชายและสุภาพบุรุษ", "en": "Boys and men" } }
+    ],
+    "phone": { "number": "081-854-2048", "who": { "th": "โปรเอ็ดดี้", "en": "Pro Eddie" } },
+    "line": { "id": "@iswinggolf", "url": "https://line.me/ti/p/@iswinggolf" },
+    "website": "https://iswinggolfschool.com/",
+    "social": [["Facebook", "https://www.facebook.com/iswinggolfacademy"], ["Instagram", "https://www.instagram.com/iswing_golf_academy"], ["YouTube", "https://www.youtube.com/@ISWINGGOLFTV"]],
+    "status": "listed"
+   },
+   {
+    "slug": "9vision",
+    "name": "9vision Golf Performance",
+    "img": "school-9v-talk",
+    "tagline": { "th": "พื้นฐานที่ดี คือหัวใจของการเล่นกอล์ฟ", "en": "A good foundation is the heart of this game" },
+    "intro": { "th": "9vision Golf ก่อตั้งเมื่อปี 2561 ตั้งใจถ่ายทอดเรื่องที่เข้าใจยากให้เป็นเรื่องง่าย โดยมีพื้นฐานที่ดีเป็นหัวใจ ที่กรุงเทพกรีฑาสอนอยู่ที่ 9vision Golf Performance ภายในสนามฝึกซ้อม", "en": "9vision Golf was founded in 2018 to make the hard parts of golf easy to understand, with good fundamentals at the heart of it. At Krungthep Kreetha it teaches from 9vision Golf Performance, inside the driving range." },
+    "suits": { "th": "มือใหม่ที่ยังไม่เคยจับไม้ คนที่เล่นมานานแต่ไม่เคยเรียนพื้นฐานจริงจัง นักกอล์ฟที่ออกรอบอยู่แล้วและอยากเห็นพัฒนาการเป็นตัวเลข ไปจนถึงนักกอล์ฟสายแข่งขันที่ต้องการแผนพัฒนาสกอร์ระยะยาว", "en": "Complete beginners, golfers who have played for years without learning the basics, regular players who want progress they can measure, and competitive golfers who want a long-term plan for their score." },
+    "programmes": [
+     { "th": "ทดลองเรียนฟรี หรือปรึกษา", "en": "Free trial lesson or consultation", "note": { "th": "พบโปร ลองตีสักหน่อย แล้วฟังคำอธิบายง่าย ๆ ว่าควรเริ่มจากตรงไหน", "en": "Meet a coach, hit some balls and hear in plain words where to start." } },
+     { "th": "Fundamental (พื้นฐาน)", "en": "Fundamental", "note": { "th": "เข้าใจตำแหน่งการยืน การจับไม้ และการเคลื่อนไหวของร่างกาย", "en": "Stance, grip and how the body moves: the foundation for everything else." } },
+     { "th": "Intensive (หลักสูตรเข้มข้น)", "en": "Intensive", "note": { "th": "อ่านข้อมูลการตีจาก Launch Monitor และวางแผนการเล่นในสนามจริง", "en": "Launch-monitor data, decisions on a real course and a plan for your score." } },
+     { "th": "Intensive & Scoring (พัฒนาสกอร์)", "en": "Intensive & Scoring", "note": { "th": "พัฒนาต่อเนื่องระยะยาว เล็งไปที่สกอร์การ์ด รวมถึงการปรับอุปกรณ์", "en": "Long-term development aimed at the scorecard, club fitting included." } },
+     { "th": "Swing Analysis (วิเคราะห์วงสวิง)", "en": "Swing Analysis", "note": { "th": "วิเคราะห์วงสวิงด้วยวิดีโอ เห็นภาพชัด เข้าใจง่าย แก้ไขตรงจุด", "en": "Your swing on video, slowed down and drawn on, so you see what the coach sees." } },
+     { "th": "Data Analysis (วิเคราะห์ข้อมูล)", "en": "Data Analysis", "note": { "th": "วิเคราะห์การตีด้วยตัวเลข ให้การซ้อมมีทิศทางและวัดผลได้", "en": "Your strike in numbers, so practice has a direction you can measure." } },
+     { "th": "Club Fitting (Club Vision)", "en": "Club Fitting (Club Vision)", "note": { "th": "ดูแลและปรับอุปกรณ์ให้เหมาะกับนักกอล์ฟแต่ละคน", "en": "Your clubs checked and adjusted to you." } }
+    ],
+    "programmesNote": { "th": "ชื่อหลักสูตรตามเว็บไซต์ของ 9vision ราคาแจ้งโดยสถาบันโดยตรง 9vision ระบุเครื่องมือ TrackMan, Uneekor, Video Analysis และ Balance Optix สำหรับสถานที่เรียนทั้งสองแห่ง สอบถามได้ว่าที่สนามฝึกซ้อมมีเครื่องมือใดบ้าง", "en": "Programme names as 9vision lists them; prices are quoted by the academy. 9vision names TrackMan, Uneekor, video analysis and Balance Optix across its two places; ask which are at the range." },
+    "coaches": [
+     { "th": "โปรบอล รชต สุนทรธนากุล", "en": "Pro Ball", "full": "Ratchata Sunthornthanakul", "gi": "GI 1460", "portrait": "school-9v-ball", "bio": { "th": "คลิปของโปรบอลเรื่องอยากตีให้ไกลขึ้นแต่ลูกออกขวา เป็นหนึ่งในคลิปที่มีคนดูมากที่สุดในคลังของ 9vision", "en": "His film on the push, chasing distance and losing the ball to the right, is one of the most watched in 9vision's archive." } },
+     { "th": "โปรภีม พลพิพัฒน์ ผโลศิลป์", "en": "Pro Peem", "full": "Polpipat Phalosilp", "portrait": "school-9v-peem", "bio": { "th": "คลิปของโปรภีมว่าด้วยความเร็วและลำดับการเคลื่อนไหว ทั้งการสร้างความเร็วหัวไม้ และสิ่งที่ต้องแก้ก่อนเมื่อตีคร่อม", "en": "His films are about speed and sequence: building club-head speed, and what to fix first when the club comes over the top." } },
+     { "th": "โปรไทเกอร์ ศุภเสกข์ ครุฑเดชะ", "en": "Pro Tiger", "full": "Suppasek Krootdaecha", "portrait": "school-9v-tiger", "bio": { "th": "คลิปของโปรไทเกอร์เรื่องตีโดนปลายไม้ ย้อนไปหาสาเหตุที่น้ำหนักตกส้นเท้าตอนจรดลูก", "en": "His film on toe strikes traces the miss back to weight on the heels at set-up." } },
+     { "th": "โปรบอย พัฒนา ไชยมนตรี", "en": "Pro Boy", "full": "Phatthana Chaimontree", "portrait": "school-9v-boy", "bio": { "th": "ในคลังคลิปของ 9vision โปรบอยปรับตำแหน่งท็อปสวิงของนักเรียนทีละนิด พร้อมอธิบายเหตุผลทุกครั้ง", "en": "In 9vision's archive he adjusts a student's position at the top of the backswing: small changes, each one explained." } },
+     { "th": "โปรซี จารุต ข่าขันมะลี", "en": "Pro Zee", "full": "Jarut Khakhunmalee", "gi": "GI 1584", "portrait": "school-9v-zee", "bio": { "th": "โปรซีสอนในช่องซ้อมที่มีหลังคาของสนามไดรฟ์ คลิปเรื่องตีเหล็กยาวแล้วตีหลังลูก แสดงวิธีสอนของโปร คือหาสาเหตุเดียว แล้วแก้ด้วยวิธีเดียว", "en": "He teaches from the covered range bays. His film on heavy contact with long irons shows how he works: one cause, one fix." } }
+    ],
+    "coachesNote": { "th": "รายชื่อโปรที่สนามฝึกซ้อมตามหน้าเว็บของสมาคม เว็บไซต์ของ 9vision ยังระบุโปรนาย (ผู้ก่อตั้ง) โปรเชียร์ โปรพร้อม และโปรนัด ซึ่งสอนในสถานที่เรียนของ 9vision", "en": "The coaches the association lists at the range. 9vision's own site also lists Pro Nine (the founder), Pro Cheer, Pro Prom and Pro Nat, who teach at its places." },
+    "phone": { "number": "065-949-2665", "who": { "th": "คุณเมวิกา (เมย์) ผู้ดูแล", "en": "May (Mewika), administrator" } },
+    "line": { "id": "@9visiongolf", "url": "https://line.me/R/ti/p/@754akzzn" },
+    "website": "https://www.9visiongolf.com/",
+    "social": [["Facebook", "https://www.facebook.com/9visiongolf/"], ["Instagram", "https://www.instagram.com/9visiongolf/"], ["YouTube", "https://www.youtube.com/@9visiongolfperformance755"]],
+    "hours": { "rows": null, "note": { "th": "เวลาเรียนยืนยันตอนจอง", "en": "Coaching hours are confirmed when you book." } },
+    "place": { "th": "ภายในสนามฝึกซ้อมกอล์ฟของสมาคม", "en": "Inside the association's driving range" },
+    "directions": "https://www.google.com/maps/search/?api=1&query=13.7435579%2C100.663468&query_place_id=ChIJ6z0MNOphHTERz7Ds_PNdeGE",
+    "gallery": ["school-9v-bay", "school-9v-zeebay", "school-9v-data", "school-9v-putting", "academy-9vision"],
+    "otherPlace": {
+     "name": "9Vision Golf Center",
+     "img": "school-9v-center",
+     "address": { "th": "ซอยกรุงเทพกรีฑา 20 แยก 10 แขวงทับช้าง เขตสะพานสูง กรุงเทพฯ 10240", "en": "Soi Krungthep Kreetha 20 Yaek 10, Thap Chang, Saphan Sung, Bangkok 10240" },
+     "note": { "th": "สถานที่เรียนอีกแห่งของ 9vision อยู่ห่างจากสนามฝึกซ้อมราว 1.7 กิโลเมตร ไม่ได้อยู่ในสมาคม", "en": "9vision's other place, about 1.7 km from the range and not part of the club." },
+     "directions": "https://www.google.com/maps/search/?api=1&query=13.7367242%2C100.6774471&query_place_id=ChIJqWBSmMZhHTERhCn8i3JzuAc"
+    },
+    "status": "listed"
+   },
+   {
+    "slug": "fortune",
+    "name": "The Fortune Golf School",
+    "img": "range-day-2",
+    "imgNote": { "th": "ยังไม่มีภาพจากโรงเรียน ภาพนี้คือสนามฝึกซ้อมที่โรงเรียนเปิดสอน", "en": "No photograph from the school yet; this is the range where it teaches." },
+    "tagline": { "th": "โรงเรียนสอนกอล์ฟที่สนามฝึกซ้อม รายชื่อโปรรอสมาคมยืนยัน", "en": "A golf school at the range; its coaches are still to be confirmed" },
+    "coaches": [],
+    "coachesNote": { "th": "หน้าเว็บของสมาคมแสดงรายชื่อโปรชุดเดียวกับอีกโรงเรียนหนึ่ง จึงรอสมาคมยืนยันรายชื่อโปรของโรงเรียนนี้ก่อนเผยแพร่", "en": "The association's page repeats another school's coaches under this name, so this school's own coaches will be listed once the club confirms them." },
+    "phone": null,
+    "phoneNote": { "th": "โรงเรียนยังไม่ได้เผยแพร่เบอร์ของตัวเอง เคาน์เตอร์สนามฝึกซ้อมช่วยประสานให้ได้", "en": "The school has not published its own number yet; the range desk will put you in touch." },
+    "status": "verify"
+   },
+   {
+    "slug": "pro-yod",
+    "name": "Pro Yod Golf",
+    "img": "range-bays",
+    "imgNote": { "th": "ยังไม่มีภาพจากโรงเรียน ภาพนี้คือสนามฝึกซ้อมที่โรงเรียนเปิดสอน", "en": "No photograph from the school yet; this is the range where it teaches." },
+    "tagline": { "th": "โปรผู้สอน 2 ท่าน ติดต่อผ่านเคาน์เตอร์สนามฝึกซ้อม", "en": "Two teaching pros, reached through the range desk" },
+    "coaches": [
+     { "th": "โปรยอด ยอด บัวฮมบุรา", "en": "Pro Yod" },
+     { "th": "โปรคิด สมคิด ชื่นฉ่ำ", "en": "Pro Kit" }
+    ],
+    "phone": null,
+    "phoneNote": { "th": "โรงเรียนยังไม่ได้เผยแพร่เบอร์ของตัวเอง เคาน์เตอร์สนามฝึกซ้อมช่วยประสานให้ได้", "en": "The school has not published its own number yet; the range desk will put you in touch." },
+    "status": "listed"
+   }
+  ]
+ }
 }

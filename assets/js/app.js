@@ -1,7 +1,11 @@
-// Runs on every page: header state, menu sheet, motion controls, language-switch state carry,
-// the action bar, toasts, the gallery lightbox and the shared conditions strip.
+// Runs on every page: header state, the main menu and its submenus, the language menu, the compact menu
+// sheet, motion controls, language-switch state carry, the action bar, toasts, the gallery lightbox and
+// the shared conditions strip. select.js gives every <select> the site's own dropdown; member.js runs
+// the member preview (window.kk.member()).
 import { getApi } from "./api.js";
 import { formatClock, formatDateTime, bkkDate } from "./core/util.js";
+import "./select.js";
+import "./member.js";
 
 const html = document.documentElement;
 const lang = html.lang === "th" ? "th" : "en";
@@ -16,7 +20,9 @@ let ticking = false;
 function onScroll() {
   ticking = false;
   const y = scrollY;
-  if (hasHero) header.classList.toggle("is-solid", y > Math.max(40, (document.querySelector(".hero")?.offsetHeight || 400) - 120));
+  // Transparent only while the opening photograph sits still under it; solid paper as soon as anything
+  // moves beneath (no glass, so nothing may scroll visibly behind the menu).
+  if (hasHero) header.classList.toggle("is-solid", y > 12);
   const max = document.documentElement.scrollHeight - innerHeight;
   header.style.setProperty("--p", max > 0 ? (y / max).toFixed(4) : 0);
   const bar = document.querySelector("[data-action-bar]");
@@ -33,7 +39,118 @@ document.addEventListener("focusin", onScroll);
 document.addEventListener("focusout", () => setTimeout(onScroll, 50));
 onScroll();
 
-// Menu sheet with focus trap.
+// ---- Main menu ----
+// Each section is a parent link plus a separate disclosure button for its submenu. A fine pointer may
+// preview a submenu after 140 ms; click, tap and the keyboard always work. Escape closes one level and
+// returns focus; an outside press, Tab away or navigation closes. Panels fade in with 5px of travel over
+// 160 ms and close in 110 ms (no motion under reduced motion or the site's Pause).
+const still = () => reduce.matches || html.classList.contains("is-paused");
+const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
+const disclosures = [];
+let openD = null;
+function disclosure({ root, toggle, panel, hover = false, fit }) {
+  const d = { root, toggle, panel, pinned: false, timer: 0 };
+  const links = () => [...panel.querySelectorAll("a, button")].filter((x) => x.offsetParent);
+  d.open = ({ focus = false, pinned = true } = {}) => {
+    if (openD && openD !== d) openD.close({ now: true });
+    clearTimeout(d.timer);
+    // A late hover preview never unpins a submenu that was opened on purpose.
+    d.pinned = root.classList.contains("is-open") ? d.pinned || pinned : pinned;
+    if (root.classList.contains("is-open")) { if (focus) (panel.querySelector('[aria-current="page"], [aria-current="true"]') || links()[0])?.focus(); return; }
+    panel.hidden = false;
+    root.classList.add("is-open");
+    toggle.setAttribute("aria-expanded", "true");
+    fit?.(d);
+    if (still()) panel.classList.add("is-in"); else requestAnimationFrame(() => requestAnimationFrame(() => { if (root.classList.contains("is-open")) panel.classList.add("is-in"); }));
+    openD = d;
+    if (focus) (panel.querySelector('[aria-current="page"], [aria-current="true"]') || links()[0])?.focus();
+  };
+  d.close = ({ now = false, focus = false } = {}) => {
+    // Already closing: leave its hide timer alone (or finish it now).
+    if (!root.classList.contains("is-open")) { if (now) { clearTimeout(d.timer); panel.hidden = true; } return; }
+    clearTimeout(d.timer);
+    root.classList.remove("is-open");
+    toggle.setAttribute("aria-expanded", "false");
+    panel.classList.remove("is-in");
+    d.pinned = false;
+    if (openD === d) openD = null;
+    const hide = () => { if (!root.classList.contains("is-open")) panel.hidden = true; };
+    if (now || still()) hide(); else d.timer = setTimeout(hide, 110);
+    if (focus) toggle.focus();
+  };
+  toggle.addEventListener("click", () => (root.classList.contains("is-open") && d.pinned ? d.close() : d.open({ pinned: true })));
+  toggle.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); d.open({ focus: true }); }
+    if (e.key === "Escape" && root.classList.contains("is-open")) { e.preventDefault(); e.stopPropagation(); d.close({ focus: true }); }
+  });
+  panel.addEventListener("keydown", (e) => {
+    const l = links(), i = l.indexOf(document.activeElement);
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); d.close({ focus: true }); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); l[Math.min(l.length - 1, i + 1)]?.focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); if (i <= 0) toggle.focus(); else l[i - 1].focus(); }
+    else if (e.key === "Home") { e.preventDefault(); l[0]?.focus(); }
+    else if (e.key === "End") { e.preventDefault(); l[l.length - 1]?.focus(); }
+  });
+  root.addEventListener("focusout", (e) => { if (e.relatedTarget && !root.contains(e.relatedTarget)) d.close(); });
+  panel.addEventListener("click", (e) => { if (e.target.closest("a")) d.close({ now: true }); });
+  if (hover) {
+    let enterT = 0, leaveT = 0;
+    root.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse" || !finePointer.matches) return;
+      clearTimeout(leaveT); clearTimeout(enterT);
+      if (root.classList.contains("is-open")) return;
+      enterT = setTimeout(() => d.open({ pinned: false }), openD && openD.hover ? 0 : 140);
+    });
+    root.addEventListener("pointerleave", (e) => {
+      if (e.pointerType !== "mouse") return;
+      clearTimeout(enterT);
+      if (d.pinned) return;
+      leaveT = setTimeout(() => { if (!d.pinned) d.close(); }, 200);
+    });
+  }
+  d.hover = hover;
+  disclosures.push(d);
+  return d;
+}
+// A panel stays inside the window: shifted left when it would cross the right edge, and scrolling
+// within the height that is left below the header.
+function fitPanel(d) {
+  const card = d.panel.firstElementChild || d.panel;
+  d.panel.style.removeProperty("--shift");
+  card.style.maxHeight = "";
+  const r = card.getBoundingClientRect();
+  const over = r.right - (document.documentElement.clientWidth - 12);
+  if (over > 0) d.panel.style.setProperty("--shift", `${-Math.ceil(over)}px`);
+  card.style.maxHeight = `${Math.max(180, Math.floor(innerHeight - card.getBoundingClientRect().top - 14))}px`;
+}
+document.querySelectorAll("[data-nav-item]").forEach((root) => disclosure({ root, toggle: root.querySelector("[data-nav-toggle]"), panel: root.querySelector("[data-nav-panel]"), hover: true, fit: fitPanel }));
+const langMenu = document.querySelector("[data-lang-menu]");
+if (langMenu) disclosure({ root: langMenu, toggle: langMenu.querySelector("[data-lang-toggle]"), panel: langMenu.querySelector("[data-lang-panel]"), fit: fitPanel });
+document.addEventListener("pointerdown", (e) => { if (openD && !openD.root.contains(e.target)) openD.close(); }, true);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && openD) openD.close({ focus: openD.root.contains(document.activeElement) }); });
+addEventListener("pageshow", () => disclosures.forEach((d) => d.close({ now: true })));
+
+// Switch to the compact menu before any label collides: first shorter utilities, then the menu sheet.
+// Measured, not guessed, so Thai, Chinese and Japanese labels get the room they need.
+const navBox = header?.querySelector("[data-nav]");
+function fitHeader() {
+  if (!navBox) return;
+  const wrap = header.querySelector(".wrap"), list = navBox.firstElementChild;
+  const tight = () => list.scrollWidth > navBox.clientWidth - 8 || wrap.scrollWidth > wrap.clientWidth + 1;
+  header.classList.remove("is-compact", "is-tight");
+  if (!tight()) return;
+  header.classList.add("is-tight");
+  if (!tight()) return;
+  header.classList.remove("is-tight");
+  header.classList.add("is-compact");
+  disclosures.forEach((d) => { if (d.hover) d.close({ now: true }); });
+}
+fitHeader();
+let fitRaf = 0;
+addEventListener("resize", () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => { fitHeader(); if (openD) fitPanel(openD); }); });
+document.fonts?.ready?.then(fitHeader);
+
+// ---- Menu sheet (the compact menu, and the full index on any screen) with a focus trap ----
 const sheet = document.getElementById("menu-sheet");
 const openBtn = document.querySelector("[data-menu-open]");
 function trap(e) {
@@ -44,10 +161,20 @@ function trap(e) {
   if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
   else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
 }
-function openMenu() { sheet.hidden = false; openBtn.setAttribute("aria-expanded", "true"); document.body.style.overflow = "hidden"; sheet.querySelector("[data-menu-close]").focus(); sheet.addEventListener("keydown", trap); }
+function openMenu() {
+  openD?.close({ now: true });
+  sheet.hidden = false; openBtn.setAttribute("aria-expanded", "true"); document.body.style.overflow = "hidden";
+  // The section of the current page starts open.
+  sheet.querySelectorAll("[data-sheet-group]").forEach((g) => setGroup(g, g.classList.contains("is-current")));
+  sheet.querySelector("[data-menu-close]").focus(); sheet.addEventListener("keydown", trap);
+}
 function closeMenu() { sheet.hidden = true; openBtn.setAttribute("aria-expanded", "false"); document.body.style.overflow = ""; sheet.removeEventListener("keydown", trap); openBtn.focus(); }
+function setGroup(g, on) { g.classList.toggle("is-open", on); g.querySelector("[data-sheet-toggle]")?.setAttribute("aria-expanded", String(on)); }
+sheet?.querySelectorAll("[data-sheet-toggle]").forEach((b) => b.addEventListener("click", () => { const g = b.closest("[data-sheet-group]"); setGroup(g, !g.classList.contains("is-open")); }));
 openBtn?.addEventListener("click", openMenu);
 sheet?.querySelector("[data-menu-close]")?.addEventListener("click", closeMenu);
+// A link to the page already open (or to a place on it) just closes the sheet.
+sheet?.addEventListener("click", (e) => { const a = e.target.closest("a[href]"); if (a && !a.hasAttribute("data-lang-link") && a.href.split("#")[0] === location.href.split("#")[0]) closeMenu(); });
 
 // Motion: pause continuous motion on request, when hidden, and under reduced motion.
 const pauseBtn = document.querySelector("[data-pause-motion]");
@@ -67,20 +194,21 @@ if (matchMedia("(pointer: fine)").matches && !reduce.matches) {
 
 // Language switch keeps the page and its safe state (no personal data travels in the URL), and focus
 // returns to the language control on the new page.
+// The choice is saved (kk.lang) so a later visit to the site root opens the same language.
 document.querySelectorAll("[data-lang-link]").forEach((a) => a.addEventListener("click", () => {
-  try { sessionStorage.setItem("kk.langFocus", "1"); } catch {}
+  try { localStorage.setItem("kk.lang", a.dataset.langLink); } catch {}
+  try { sessionStorage.setItem("kk.langFocus", a.closest("#menu-sheet") ? "sheet" : "1"); } catch {}
   try { const s = window.kk.carry?.(); if (s) sessionStorage.setItem("kk.carry", JSON.stringify({ ...s, page: html.dataset.page, at: Date.now() })); } catch {}
   if (location.hash) a.href = a.href.split("#")[0] + location.hash;
 }));
 try {
-  if (sessionStorage.getItem("kk.langFocus")) {
+  const lf = sessionStorage.getItem("kk.langFocus");
+  if (lf) {
     sessionStorage.removeItem("kk.langFocus");
-    const el = [...document.querySelectorAll(".lang-switch [aria-current=\"true\"], [data-lang-pop] summary")].find((x) => x.offsetParent);
+    const el = [...document.querySelectorAll("[data-lang-toggle], [data-menu-open]")].find((x) => x.offsetParent);
     el?.focus({ preventScroll: true });
   }
 } catch {}
-// The language list closes with Escape and gives focus back to its button.
-document.querySelectorAll("[data-lang-pop]").forEach((d) => d.addEventListener("keydown", (e) => { if (e.key === "Escape" && d.open) { d.open = false; d.querySelector("summary").focus(); } }));
 window.kk.takeCarry = () => {
   try { const s = JSON.parse(sessionStorage.getItem("kk.carry") || "null"); sessionStorage.removeItem("kk.carry"); return s && s.page === html.dataset.page && Date.now() - s.at < 60e3 ? s : null; } catch { return null; }
 };

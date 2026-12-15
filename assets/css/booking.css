@@ -177,3 +177,43 @@ details.sandbox > * + * { margin-top: 10px; }
   .has-pass [data-pass] .no-print { display: none !important; }
   .qr-box, .qr-box svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ---- Tee sheet on a phone (15 Dec 2026, audit B03): one compact step line, date and party on one row,
+   golfer type in one short disclosure, so the first eligible time reaches the first screen. ---- */
+.steps-short, .tt-whorow, .dv-short { display: none; }
+.who-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px 0 10px; border: 0; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.who-btn b { font-weight: 500; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 4px; }
+.who-btn:hover b { text-decoration-color: var(--ink); }
+.who-btn .who-chev { flex: none; color: var(--ink-2); transition: transform var(--t-small) var(--ease); }
+.who-btn[aria-expanded="true"] .who-chev { transform: rotate(180deg); }
+.is-paused .who-btn .who-chev { transition: none; }
+@media (prefers-reduced-motion: reduce) { .who-btn .who-chev { transition: none; } }
+@media (max-width: 560px) {
+  .steps { display: none; }
+  .steps-short { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 0 0 6px; font-size: .88rem; color: var(--ink-3); }
+  .steps-short b { color: var(--ink); font-weight: 600; }
+  .tt-title { margin-bottom: 12px; font-size: clamp(2rem, 9vw, 2.5rem); }
+  .tt-search { gap: 12px; margin-bottom: 18px; }
+  .tt-search .tt-bar { grid-template-columns: minmax(0, 1fr) auto; gap: 12px 8px; }
+  .tt-search .tt-bar .tt-date { min-width: 0; }
+  .tt-search.is-live .dv-long { display: none; }
+  .tt-search.is-live .dv-short { display: inline; }
+  .tt-search .date-btn { padding: 8px 10px 8px 12px; gap: 6px; white-space: nowrap; }
+  .tt-search .stepper { min-height: 52px; }
+  .tt-search .stepper button { width: 40px; }
+  .tt-whorow .label { font-weight: 500; font-size: .95rem; color: var(--ink); }
+  .tt-search .stepper output { min-width: 4.4em; white-space: nowrap; }
+  .tt-search.is-live .tt-whorow { display: flex; grid-column: 1 / -1; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 48px; margin-top: -4px; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+  .tt-search.is-live:not(.who-open) .tt-cat, .tt-search.is-live:not(.who-open) .member-row, .tt-search.is-live:not(.who-open) [data-category-note] { display: none; }
+  .tt-search.is-live .tt-cat legend { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tt-search .tt-quick [data-view-cal] { display: none; }
+  .tt-search .tt-quick { gap: 0; }
+  .results-head { margin: 0 0 8px; gap: 4px 12px; }
+  .tt-deposit { margin: 0 0 12px; }
+  .session { margin-bottom: 22px; }
+  .session-head { margin-bottom: 10px; padding-bottom: 6px; }
+}
+@media (max-width: 375px) {
+  .tt-search .tt-bar { grid-template-columns: minmax(0, 1fr); }
+  .tt-search .stepper { width: 100%; justify-content: space-between; }
+}

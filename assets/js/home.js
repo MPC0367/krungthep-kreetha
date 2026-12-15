@@ -28,7 +28,7 @@ async function finder(dock) {
   const closed = (d) => (cfg.closedDays || []).some((c) => c.day === dayKey(d));
   const inRange = (d) => d && d >= cfg.horizon.first && d <= cfg.horizon.last;
   st.date = inRange(saved.date) ? saved.date : (() => { let d = addDays(cfg.today, 1); if (closed(d)) d = addDays(d, 1); return d; })();
-  input.type = "hidden"; btn.hidden = false; quick.hidden = false;
+  input.type = "hidden"; btn.hidden = false; quick.hidden = false; dock.classList.add("is-live");
   const persist = () => { try { sessionStorage.setItem("kk.search", JSON.stringify({ date: st.date, golfers: st.golfers, category: st.category })); } catch {} };
   const strip = document.createElement("div");
   strip.className = "date-strip quick"; strip.setAttribute("role", "radiogroup"); strip.setAttribute("aria-labelledby", "dock-quick-label");
@@ -36,6 +36,8 @@ async function finder(dock) {
   function render() {
     input.value = st.date;
     btn.querySelector("[data-date-value]").textContent = formatDate(st.date, lang, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    // Phones show the same date without the year (the booking window is 60 days), so date and party share a row.
+    btn.querySelector("[data-date-short]").textContent = formatDate(st.date, lang, { weekday: "short", day: "numeric", month: "short" });
     strip.innerHTML = "";
     // The quick days are a projection of the same configured window: the next seven dates.
     for (let i = 0; i < 7; i++) {
@@ -66,7 +68,9 @@ async function finder(dock) {
   };
   dock.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => { setGolfers(st.golfers + Number(b.dataset.step)); persist(); picker.refresh(); }));
   catSel.value = st.category;
-  catSel.addEventListener("change", () => { st.category = catSel.value; persist(); picker.refresh(); });
+  catSel.addEventListener("change", () => {
+    st.category = catSel.value; persist(); picker.refresh();
+  });
   setGolfers(st.golfers);
   const go = (pickSlot) => {
     persist();

@@ -4,6 +4,7 @@ import { getApi, clientId } from "./api.js";
 import { addDays, dayKey, bkkDate } from "./core/util.js";
 import { lang, th, esc, money, time, day, CAT, SESSION, teeName, flow, errorText, countdown, summaryHTML, link } from "./ui.js";
 import { createPicker, depositText, dueNowText, onBangkokMidnight } from "./datepicker.js";
+import { searchCriteria } from "./book.js";
 
 const box = document.querySelector("[data-teetimes]");
 const results = box.querySelector("[data-results]");
@@ -16,8 +17,11 @@ const depEl = box.querySelector("[data-day-deposit]");
 const q = new URLSearchParams(location.search);
 let saved = {}; try { saved = JSON.parse(sessionStorage.getItem("kk.search") || "{}"); } catch {}
 const carried = window.kk.takeCarry?.() || {};
+// One set of criteria: the language switch's handoff, then valid explicit query values (a fresh tab from the
+// home finder sends ?category=), then the saved search. Eligibility for member prices stays with the service.
+const crit = searchCriteria({ query: q, carried, saved });
 const state = {
-  date: carried.date || q.get("date") || saved.date, golfers: Number(carried.golfers || q.get("golfers") || saved.golfers || 2), category: carried.category || saved.category || "visitor",
+  date: crit.date, golfers: crit.golfers, category: crit.category,
   band: carried.band || "all", memberNumber: carried.memberNumber || "", hold: null, quote: null, slot: null, data: null,
 };
 window.kk.carry = () => ({ date: state.date, golfers: state.golfers, category: state.category, band: state.band, memberNumber: state.memberNumber });
@@ -34,6 +38,7 @@ function setDate(d) {
 /** The calendar button shows the committed date; seven nearby dates sit beside it as shortcuts. */
 function renderDates() {
   dateBtn.querySelector("[data-date-value]").textContent = day(state.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const short = dateBtn.querySelector("[data-date-short]"); if (short) short.textContent = day(state.date, { weekday: "short", day: "numeric", month: "short" });
   datesEl.innerHTML = "";
   const first = cfg.horizon.first, last = cfg.horizon.last;
   let start = addDays(state.date, -3);
@@ -78,7 +83,7 @@ function slotHTML(s, sessionPrice) {
   const label = `${time(s.time)}, ${tee}. ${selectable ? placesText(state.data) : reason}${s.quote?.perGolferMinor ? `, ${money(s.quote.perGolferMinor)} ${th ? "ต่อท่าน" : "per golfer"}` : ""}`;
   if (!selectable) return `<div class="slot is-off${s.memberOnly ? " member-only" : ""}" role="listitem" aria-label="${esc(label)}"><span class="time num">${time(s.time)}</span><span class="why">${reason}</span></div>`;
   // Two times can share a clock time (one from each tee), so the starting tee and the places left are written out.
-  const free = s.capacity != null && state.data.capacityModel !== "flight" ? `<span class="free">${th ? `ว่าง ${s.remaining}` : `${s.remaining} free`}</span>` : "";
+  const free = s.capacity != null && state.data.capacityModel !== "flight" ? `<span class="free">${th ? `ว่าง ${s.remaining} ที่` : `${s.remaining} space${s.remaining === 1 ? "" : "s"}`}</span>` : "";
   return `<div role="listitem"><button type="button" class="slot${s.memberOnly ? " member-only" : ""}" data-slot="${s.id}" aria-pressed="${s.state === "yours" || state.slot?.id === s.id}" data-selected-label="${th ? "เลือกแล้ว" : "Selected"}" aria-label="${esc(label)}"><span class="time num">${time(s.time)}</span><span class="tee-tag">${tag}</span>${capDots(s)}${free}${price}</button></div>`;
 }
 
@@ -205,6 +210,8 @@ function syncControls() {
   box.querySelectorAll('[name="category"]').forEach((r) => (r.checked = r.value === state.category));
   box.querySelectorAll('[name="band"]').forEach((r) => (r.checked = r.value === state.band));
   box.querySelector("[data-member]").hidden = state.category !== "member";
+  const who = box.querySelector("[data-who-value]");
+  if (who) who.textContent = box.querySelector(`[name="category"][value="${state.category}"] + span`)?.textContent || "";
   box.querySelector("#member-no").value = state.memberNumber;
   // Only the guest and member choices need a word of explanation; the visitor price says what it includes.
   const note = box.querySelector("[data-category-note]");
@@ -223,7 +230,17 @@ function syncControls() {
   } catch (e) { results.innerHTML = `<div class="notice bad"><span>${errorText(e)}</span></div>`; return; }
   if (!state.date || state.date < cfg.horizon.first || state.date > cfg.horizon.last) { let d = addDays(cfg.today, 1); if (closedDay(d)) d = addDays(d, 1); state.date = d; }
   state.golfers = Math.min(cfg.maxGroup, Math.max(1, state.golfers || 2));
+  persist(); // the resolved criteria become the saved search for this tab
   renderDates(); syncControls();
+  // Phones: golfer type is one short disclosure under the date and party (open when a member number is needed).
+  const whoBtn = box.querySelector("[data-who-toggle]");
+  if (whoBtn) {
+    const form = box.querySelector(".tt-search");
+    const open = (on) => { form.classList.toggle("who-open", on); whoBtn.setAttribute("aria-expanded", String(on)); };
+    form.classList.add("is-live"); whoBtn.closest("[data-who-row]").hidden = false;
+    open(state.category === "member");
+    whoBtn.addEventListener("click", () => { const on = !form.classList.contains("who-open"); open(on); if (on) box.querySelector('[name="category"]:checked')?.focus(); });
+  }
   picker = createPicker({ trigger: dateBtn, anchor: box.querySelector(".tt-search"), api, getCfg: () => cfg,
     getCriteria: () => ({ partySize: state.golfers, category: state.category, memberNumber: state.memberNumber, clientId: cid }),
     getValue: () => state.date, onCommit: (d) => { if (d !== state.date) setDate(d); },

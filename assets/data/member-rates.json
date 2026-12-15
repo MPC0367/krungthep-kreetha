@@ -1,0 +1,28 @@
+{
+ "note": "Members-only preview data. /rates/ fetches this file only after a member signs in (src/client/promotions.js); it is never written into the public HTML. The club has published no member rates, so every amount is null and shows as to be confirmed. Never put invented THB here. SPINE's member service replaces this file.",
+ "version": "KK-MEMBER-RATES-PREVIEW",
+ "rows": [
+  {
+   "id": "member-round",
+   "label": {
+    "th": "สมาชิก ออกรอบปกติ",
+    "en": "Member round"
+   },
+   "weekday": null,
+   "weekend": null
+  },
+  {
+   "id": "member-twilight",
+   "label": {
+    "th": "สมาชิก ทไวไลท์",
+    "en": "Member twilight"
+   },
+   "weekday": null,
+   "weekend": null
+  }
+ ],
+ "billing": {
+  "th": "ค่าบริการของสมาชิกเรียกเก็บผ่านบัญชีสมาชิก ไม่ต้องชำระออนไลน์",
+  "en": "Members are charged through their member account; nothing is paid online."
+ }
+}

@@ -1,0 +1,214 @@
+/* The club's plans (src/build/plans.mjs): the 18-hole course plan on /course/ and the facilities plan on
+   /facilities/. Drawn like a club routing plan: ivory paper, tree-lined parkland in sage canopy, fairway
+   corridors in a rich green with mowing stripes and a darker rough band at the edge, Instrument Serif
+   numerals on ivory discs, mono figures and hairline rules. Motion only on interaction. */
+.kp {
+  --kp-ground: #D3DCC5;
+  --kp-canopy-1: #B4C4A2;
+  --kp-canopy-2: #9DB18C;
+  --kp-belt: #BCCBAB;
+  --kp-edge: rgba(21, 42, 36, .22);
+  --kp-fw: #9CBC7B;
+  --kp-rough: #86A66B;
+  --kp-fw-edge: rgba(26, 58, 45, .5);
+  --kp-mow: rgba(244, 248, 230, .2);
+  --kp-road: #DED2BC;
+  --kp-road-minor: #E8DFCF;
+  --kp-hot: var(--evergreen);
+  --kp-t: 120ms;
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(244px, 22vw, 316px);
+  grid-template-areas: "sheet read" "tools read" "cap read";
+  grid-template-rows: auto auto 1fr;
+  column-gap: clamp(22px, 2.6vw, 40px);
+  align-items: start;
+}
+.kp-section { padding-block: clamp(4px, 1vw, 10px) 0; }
+.kp-after { padding-top: clamp(36px, 4.4vw, 64px); }
+
+/* The sheet */
+.kp-sheet { grid-area: sheet; position: relative; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-sm); overflow: hidden; }
+.kp-view { overflow: hidden; }
+.kp-view.is-zoomed { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; }
+.kp-stage { width: calc(var(--z, 1) * 100%); aspect-ratio: var(--ar, 1.466); }
+.kp-svg { width: 100%; height: 100%; display: block; max-width: none; overflow: hidden; }
+.kp-north { position: absolute; top: 12px; right: 14px; display: grid; justify-items: center; gap: 1px; font: 500 .7rem/1 var(--font-mono); color: var(--ink-2); pointer-events: none; }
+.kp-north svg { width: 11px; height: 15px; }
+
+/* Context: roads outside; inside, tree-lined parkland */
+.kp-road { fill: none; stroke: var(--kp-road); stroke-linecap: round; stroke-linejoin: round; stroke-width: 9; }
+.kp-road.minor { stroke: var(--kp-road-minor); stroke-width: 4.5; }
+.kp-ground { fill: var(--kp-ground); stroke: var(--kp-edge); stroke-width: 1.5; }
+.kp-trees { fill: url(#kp-canopy); pointer-events: none; }
+#kp-canopy .c1 { fill: var(--kp-canopy-1); }
+#kp-canopy .c2 { fill: var(--kp-canopy-2); }
+.kp-belts use { fill: none; stroke: var(--kp-belt); stroke-width: 30; stroke-linejoin: round; opacity: .85; }
+#kp-mow rect { fill: var(--kp-mow); }
+#kp-hatch rect { fill: rgba(21, 42, 36, .2); }
+#kp-bays rect { fill: rgba(21, 42, 36, .13); }
+
+/* Holes: fairway, mowing stripes, rough band inside the edge, fine edge, numeral on an ivory disc */
+.kp-hole { cursor: pointer; outline: none; }
+.kp-fw { fill: var(--kp-fw); transition: fill var(--kp-t) var(--ease); }
+.kp-mow { fill: url(#kp-mow); pointer-events: none; transition: opacity var(--kp-t) var(--ease); }
+.kp-band { fill: none; stroke: var(--kp-rough); stroke-width: 17; stroke-linejoin: round; pointer-events: none; transition: opacity var(--kp-t) var(--ease); }
+.kp-ring { fill: none; stroke: none; pointer-events: none; }
+.kp-edge { fill: none; stroke: var(--kp-fw-edge); stroke-width: 1.5; stroke-linejoin: round; pointer-events: none; transition: stroke var(--kp-t) var(--ease); }
+.kp-disc { r: min(calc(var(--kp-fs, 20) * var(--k, 2.3) * .74px), calc(var(--d, 40) * .82px)); fill: var(--paper); stroke: rgba(26, 58, 45, .55); stroke-width: calc(var(--k, 2.3) * 1px); pointer-events: none; transition: fill var(--kp-t) var(--ease), stroke var(--kp-t) var(--ease); }
+.kp-num { font-family: var(--font-display); font-size: min(calc(var(--kp-fs, 20) * var(--k, 2.3) * 1px), calc(var(--d, 40) * 1.05px)); font-variant-numeric: lining-nums; fill: var(--evergreen-deep); text-anchor: middle; pointer-events: none; transition: fill var(--kp-t) var(--ease); }
+.kp-hole:hover, .kp-hole.is-on, .kp-hole:focus-visible { filter: url(#kp-lift); }
+.kp-hole:hover .kp-fw, .kp-hole.is-on .kp-fw, .kp-hole:focus-visible .kp-fw { fill: var(--kp-hot); }
+.kp-hole:hover .kp-mow, .kp-hole.is-on .kp-mow, .kp-hole:focus-visible .kp-mow { opacity: .35; }
+.kp-hole:hover .kp-band, .kp-hole.is-on .kp-band, .kp-hole:focus-visible .kp-band { opacity: 0; }
+.kp-hole:hover .kp-edge, .kp-hole.is-on .kp-edge { stroke: var(--evergreen-deep); }
+.kp-hole:hover .kp-disc, .kp-hole.is-on .kp-disc, .kp-hole:focus-visible .kp-disc { fill: var(--ivory); stroke: var(--ivory); }
+.kp-hole:hover .kp-num, .kp-hole.is-on .kp-num, .kp-hole:focus-visible .kp-num { fill: var(--ink); }
+/* Keyboard focus: an ink line with an ivory halo round the whole corridor. */
+.kp-hole:focus-visible .kp-ring { stroke: var(--paper); stroke-width: calc(var(--k, 2.3) * 8px); }
+.kp-hole:focus-visible .kp-edge { stroke: var(--ink); stroke-width: calc(var(--k, 2.3) * 3px); }
+
+/* The clubhouse corner on the course plan: quiet, for orientation only */
+.kp-site { stroke: rgba(21, 42, 36, .38); stroke-width: 1.4; stroke-linejoin: round; }
+.kp-site.parking { fill: #EEE8DA; }
+.kp-site.practice { fill: #B6CB9F; }
+.kp-site.range { fill: #C3D1B3; }
+.kp-site.clubhouse, .kp-site.shop, .kp-site.dining { fill: #D6C7AA; }
+.kp-sitename { font: 500 min(calc(9.5 * var(--k, 2.3) * 1px), 24px) var(--font-mono); letter-spacing: .14em; text-transform: uppercase; fill: var(--ink-2); text-anchor: middle; paint-order: stroke; stroke: var(--kp-ground); stroke-width: calc(var(--k, 2.3) * 2.5px); stroke-linejoin: round; }
+:lang(th) .kp-sitename, :lang(zh) .kp-sitename, :lang(ja) .kp-sitename { font-family: var(--font-body); letter-spacing: .02em; text-transform: none; font-size: min(calc(11 * var(--k, 2.3) * 1px), 27px); }
+@media (max-width: 640px) { .kp-sitename { display: none; } }
+
+/* Facilities: holes faint; the lettered places stand out */
+.kp-facilities .kp-ground { stroke: none; }
+.kp-facilities { --kp-canopy-1: #C3D0B4; --kp-canopy-2: #B4C4A3; }
+.kp-qhole { fill: #DCE3D2; stroke: rgba(37, 78, 61, .14); stroke-width: 1.2; }
+.kp-fac { cursor: pointer; outline: none; }
+.kp-zone { stroke: rgba(21, 42, 36, .78); stroke-width: calc(var(--k, 1.4) * 1.3px); stroke-linejoin: round; transition: fill var(--kp-t) var(--ease), stroke var(--kp-t) var(--ease); }
+.kp-zone.clubhouse, .kp-zone.shop, .kp-zone.dining, .kp-zone.members { filter: url(#kp-raise); }
+.kp-zone.parking, .kp-sw.parking { fill: #F6F1E6; }
+.kp-zone.practice, .kp-sw.practice { fill: var(--kp-fw); }
+.kp-zone.range, .kp-sw.range { fill: #A9C08F; }
+.kp-zone.clubhouse, .kp-zone.shop, .kp-zone.members, .kp-sw.building { fill: #CFB98F; }
+.kp-zone.dining { fill: #E1CBA0; }
+.kp-sw.hole { fill: #DCE3D2; }
+.kp-sw { stroke: rgba(21, 42, 36, .6); stroke-width: 1; }
+.kp-tex, .kp-sw-tex { pointer-events: none; transition: opacity var(--kp-t) var(--ease); }
+.kp-tex.parking, .kp-sw-tex.parking { fill: url(#kp-hatch); }
+.kp-tex.practice, .kp-sw-tex.practice { fill: url(#kp-mow); }
+.kp-tex.range, .kp-sw-tex.range { fill: url(#kp-bays); }
+.kp-ldisc { r: calc(var(--kp-fs, 19) * var(--k, 1.4) * .74px); fill: var(--paper); stroke: rgba(21, 42, 36, .7); stroke-width: calc(var(--k, 1.4) * 1px); pointer-events: none; transition: stroke var(--kp-t) var(--ease); }
+.kp-letter { font-family: var(--font-display); font-size: calc(var(--kp-fs, 19) * var(--k, 1.4) * 1px); fill: var(--ink); text-anchor: middle; pointer-events: none; transition: fill var(--kp-t) var(--ease), stroke var(--kp-t) var(--ease); }
+.kp-leader { fill: none; stroke: var(--ink); stroke-width: calc(var(--k, 1.4) * 1.1px); pointer-events: none; }
+.kp-pin { fill: var(--ink); pointer-events: none; }
+.kp-fac:hover, .kp-fac.is-on, .kp-fac:focus-visible { filter: url(#kp-lift); }
+.kp-fac:hover .kp-zone, .kp-fac.is-on .kp-zone, .kp-fac:focus-visible .kp-zone { fill: var(--kp-hot); stroke: var(--evergreen-deep); }
+.kp-fac:hover .kp-tex, .kp-fac.is-on .kp-tex, .kp-fac:focus-visible .kp-tex { opacity: 0; }
+.kp-fac:hover .kp-ldisc, .kp-fac.is-on .kp-ldisc, .kp-fac:focus-visible .kp-ldisc { stroke: var(--kp-hot); stroke-width: calc(var(--k, 1.4) * 2px); }
+.kp-fac:focus-visible .kp-zone { stroke: var(--ink); stroke-width: calc(var(--k, 1.4) * 3px); }
+.kp-fac.members .kp-zone { stroke-dasharray: calc(var(--k, 1.4) * 4px) calc(var(--k, 1.4) * 3px); }
+
+/* Readout: a yardage-book margin */
+.kp-read { grid-area: read; position: sticky; top: calc(var(--header-h) + 20px); display: grid; gap: 14px; align-content: start; border-top: 1px solid var(--ink); padding-top: 14px; min-width: 0; }
+.kp-read p, .kp-cap p, .kp-tools p { margin: 0; }
+.kp-read[data-state="course"] [data-when="hole"], .kp-read[data-state="hole"] [data-when="course"] { display: none !important; }
+.kp-read-label { font: 500 var(--fs-label)/1.3 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+:lang(th) .kp-read-label { font-family: var(--font-body); letter-spacing: .02em; text-transform: none; font-size: .9rem; }
+.kp-read-n { display: flex; align-items: baseline; gap: 12px; font: 400 clamp(4.2rem, 6.4vw, 6.75rem)/.82 var(--font-display); font-variant-numeric: lining-nums; color: var(--evergreen); letter-spacing: -.02em; }
+.kp-read-unit { font: italic 400 1.55rem/1 var(--font-display); color: var(--ink-2); letter-spacing: 0; }
+:lang(th) .kp-read-unit { font-family: var(--font-display-th); font-style: normal; font-size: 1.2rem; }
+:lang(zh) .kp-read-unit, :lang(ja) .kp-read-unit { font-family: var(--font-body); font-style: normal; font-size: 1.15rem; }
+:lang(zh) .kp-read-label, :lang(ja) .kp-read-label { font-family: var(--font-body); letter-spacing: .04em; font-size: .85rem; }
+.kp-rows { border-top: 1px solid var(--rule-strong); min-width: 0; }
+.kp-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0; min-height: 40px; padding: 7px 0; border-bottom: 1px solid var(--rule); }
+.kp-row .k { display: inline-flex; align-items: center; min-width: 0; color: var(--ink-2); font-size: .95rem; line-height: 1.3; }
+.kp-row .v { font: 500 1rem/1.3 var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+.kp-row .u { font-family: var(--font-body); font-weight: 400; font-size: .85rem; color: var(--ink-3); }
+.kp-tee-rows { display: grid; }
+.kp-tee { width: 100%; border: 0; border-bottom: 1px solid var(--rule); background: transparent; text-align: left; cursor: pointer; position: relative; padding-left: 0; transition: background var(--t-press) var(--ease), padding var(--t-press) var(--ease); }
+.kp-tee .k, .kp-tee .v { color: var(--ink-3); }
+.kp-tee .tee-dot { box-shadow: inset 0 0 0 1px rgba(21, 42, 36, .3); }
+.kp-tee:hover { background: var(--sage-soft); }
+.kp-tee[aria-pressed="true"] .k, .kp-tee[aria-pressed="true"] .v { color: var(--ink); }
+.kp-tee[aria-pressed="true"] .k { font-weight: 500; }
+.kp-tee[aria-pressed="true"]::before { content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 2px; border-radius: 2px; background: var(--ink); }
+.kp-tee:focus-visible { outline-offset: -2px; }
+.kp-read-hint { font-size: .875rem; line-height: 1.5; color: var(--ink-3); }
+.kp-read-hint .arrow { display: inline-block; }
+.kp-tee-rows .kp-row:last-child { border-bottom: 1px solid var(--rule); }
+@media (hover: none) { .kp-read-hint { display: none; } }
+
+/* Facilities readout: the key, then the place under the pointer */
+.kp-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--rule-strong); }
+.kp-legend li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: .95rem; color: var(--ink-2); }
+.kp-legend svg { width: 28px; height: 18px; flex: none; }
+.kp-place { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; border-top: 1px solid var(--rule-strong); padding-top: 12px; }
+.kp-read-letter { font-size: clamp(3.6rem, 5vw, 5rem); line-height: .8; }
+.kp-read-name { font: 500 1.08rem/1.35 var(--font-body); color: var(--ink); }
+.kp-read .kp-read-desc { margin-top: 6px; font-size: .92rem; line-height: 1.5; color: var(--ink-2); }
+
+/* Under the sheet: zoom for small screens and the fine print */
+.kp-tools { grid-area: tools; display: none; align-items: center; gap: 14px; padding-top: 12px; }
+.kp-facilities .kp-tools { display: flex; }
+.kp-zoom { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--paper); flex: none; }
+.kp-zoom button { width: 42px; height: 42px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); display: grid; place-items: center; cursor: pointer; transition: background var(--t-press) var(--ease); }
+.kp-zoom button:hover:not(:disabled) { background: var(--sage-soft); }
+.kp-zoom button:disabled { opacity: .32; cursor: default; }
+.kp-zoom svg { width: 18px; height: 18px; }
+.kp-hint { font-size: .85rem; color: var(--ink-3); min-width: 0; }
+.kp-cap { grid-area: cap; padding-top: 12px; min-width: 0; }
+.kp-fine { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; font-size: .8rem; line-height: 1.5; color: var(--ink-3); }
+
+/* The directory under the facilities plan */
+.kp-dir-section { padding-top: clamp(28px, 3.6vw, 52px); }
+.kp-dir { list-style: none; padding: 0; margin: 18px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); column-gap: var(--col-gap); border-top: 1px solid var(--rule-strong); }
+.kp-dir li { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); gap: 14px; padding: 16px 0 18px; border-bottom: 1px solid var(--rule); }
+.kp-dir-letter { font: 400 2.1rem/.9 var(--font-display); color: var(--evergreen); transition: color var(--kp-t) var(--ease); }
+.kp-dir a { font-weight: 500; text-decoration: none; }
+.kp-dir a:hover { text-decoration: underline; }
+.kp-dir p { margin-top: 4px; color: var(--ink-2); font-size: .95rem; line-height: 1.5; }
+.kp-dir li.is-on .kp-dir-letter { color: var(--ink); }
+.kp-dir .tag { margin-left: 8px; vertical-align: 2px; }
+.kp-dir-note { margin-top: 16px; }
+html.is-member .kp-dir-note { display: none; }
+
+/* Facilities: the clubhouse corner is tall, so the sheet is a portrait page with the key beside it; on
+   narrow screens the view keeps its east side (preserveAspectRatio xMaxYMid slice). */
+.kp-facilities { grid-template-columns: minmax(0, 620px) minmax(0, 1fr); }
+.kp-facilities .kp-stage { aspect-ratio: 825 / 1040; }
+.kp-facilities .kp-read-desc { max-width: 36em; }
+
+@media (max-width: 1100px) {
+  .kp { grid-template-columns: minmax(0, 1fr) 240px; }
+  .kp-read-n { font-size: 4.2rem; }
+}
+@media (max-width: 900px) {
+  .kp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sheet" "tools" "read" "cap"; grid-template-rows: auto; }
+  .kp-tools { display: flex; }
+  .kp-read { position: static; border-top: 0; padding-top: 18px; grid-template-columns: auto minmax(0, 1fr); column-gap: 22px; row-gap: 12px; align-items: end; }
+  .kp-read > * { grid-column: 1 / -1; }
+  .kp-course .kp-read { align-items: start; }
+  .kp-course .kp-read-label { grid-column: 1; grid-row: 1; }
+  .kp-course .kp-read-n { grid-column: 1; grid-row: 2; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 4.4rem; }
+  .kp-course .kp-rows { grid-column: 2; grid-row: 1 / span 3; }
+  .kp-course .kp-read-hint { grid-row: 4; }
+  .kp-facilities { grid-template-columns: minmax(0, 1fr); }
+  .kp-facilities .kp-stage { aspect-ratio: .8; }
+}
+@media (max-width: 640px) {
+  .kp-sheet { margin-inline: calc(-1 * max(var(--gutter), env(safe-area-inset-left, 0px))); border-radius: 0; border-inline: 0; }
+  .kp-facilities .kp-stage { aspect-ratio: .64; }
+  .kp-course .kp-read-n { font-size: 3.7rem; }
+  .kp-row .k { font-size: .9rem; }
+  .kp-row .v { font-size: .93rem; }
+  .kp-dir li { grid-template-columns: 2rem minmax(0, 1fr); }
+  .kp-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+}
+@media (max-width: 360px) {
+  .kp-course .kp-read { grid-template-columns: minmax(0, 1fr); }
+  .kp-course .kp-read-label, .kp-course .kp-read-n, .kp-course .kp-rows, .kp-course .kp-read-hint { grid-column: 1; grid-row: auto; }
+  .kp-course .kp-read-n { flex-direction: row; align-items: baseline; }
+}
+@media (pointer: coarse) { .kp-course .kp-tools { display: flex; } .kp-zoom button { width: 44px; height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .kp *, .kp-dir * { transition: none !important; } }
+html.is-paused .kp *, html.is-paused .kp-dir * { transition: none !important; }
+@media print { .kp-tools, .kp-read-hint { display: none; } .kp { grid-template-columns: 1fr; grid-template-areas: "sheet" "read" "cap"; } .kp-read { position: static; } }

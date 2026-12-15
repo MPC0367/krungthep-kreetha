@@ -1,0 +1,62 @@
+{
+  "notice": "Fictional preview accounts for the O2 Design Studio design preview. These people are not club members and no record here is real. SPINE owns the real member list.",
+  "settings": {
+    "handicapCardsRequired": 5,
+    "handicapSettingStatus": "draft",
+    "handicapSettingNote": "Draft number of accepted cards before a handicap shows. The club has not confirmed it."
+  },
+  "members": [
+    {
+      "id": "KK-1024",
+      "password": "preview1024",
+      "name": { "th": "นรินทร์ แฟร์เวย์", "en": "Narin Fairway" },
+      "initials": "NF",
+      "tier": { "th": "สมาชิกสามัญ", "en": "Ordinary member" },
+      "since": "2011",
+      "trays": [
+        { "date": "2026-11-01", "kind": "credit", "qty": 10, "note": { "th": "สิทธิ์ประจำเดือนพฤศจิกายน", "en": "November member credit" } },
+        { "date": "2026-11-04", "kind": "purchase", "qty": 20, "note": { "th": "ซื้อบัตร 20 ถาดที่เคาน์เตอร์สนามฝึกซ้อม", "en": "20-tray card bought at the range counter" } },
+        { "date": "2026-11-05", "kind": "redemption", "qty": -2, "note": { "th": "ช่อง B04 ชั้นล่าง", "en": "Bay B04, lower floor" } },
+        { "date": "2026-11-12", "kind": "redemption", "qty": -3, "note": { "th": "ช่อง A11 ชั้นบน", "en": "Bay A11, upper floor" } },
+        { "date": "2026-11-19", "kind": "redemption", "qty": -2, "note": { "th": "ช่อง B02 ชั้นล่าง", "en": "Bay B02, lower floor" } },
+        { "date": "2026-11-26", "kind": "redemption", "qty": -4, "note": { "th": "ช่อง B07 ชั้นล่าง", "en": "Bay B07, lower floor" } },
+        { "date": "2026-12-01", "kind": "credit", "qty": 10, "note": { "th": "สิทธิ์ประจำเดือนธันวาคม", "en": "December member credit" } },
+        { "date": "2026-12-03", "kind": "redemption", "qty": -2, "note": { "th": "ช่อง A04 ชั้นบน", "en": "Bay A04, upper floor" } },
+        { "date": "2026-12-10", "kind": "redemption", "qty": -3, "note": { "th": "ช่อง B04 ชั้นล่าง", "en": "Bay B04, lower floor" } }
+      ],
+      "rounds": [
+        { "id": "r-1024-1213", "date": "2026-12-13", "time": "06:40", "start": "1", "tee": "white" },
+        { "id": "r-1024-1206", "date": "2026-12-06", "time": "06:24", "start": "1", "tee": "white" },
+        { "id": "r-1024-1129", "date": "2026-11-29", "time": "07:04", "start": "10", "tee": "white" },
+        { "id": "r-1024-1122", "date": "2026-11-22", "time": "06:16", "start": "1", "tee": "blue" },
+        { "id": "r-1024-1115", "date": "2026-11-15", "time": "06:48", "start": "1", "tee": "white" },
+        { "id": "r-1024-1108", "date": "2026-11-08", "time": "07:12", "start": "10", "tee": "white" },
+        { "id": "r-1024-1101", "date": "2026-11-01", "time": "06:32", "start": "1", "tee": "white" }
+      ],
+      "cards": [
+        { "round": "r-1024-1206", "source": "photo", "status": "pending", "submitted": "2026-12-06", "scores": [5, 5, 4, 3, 5, 6, 4, 4, 5, 5, 6, 4, 5, 3, 6, 4, 5, 4] },
+        { "round": "r-1024-1129", "source": "clubhouse", "status": "accepted", "submitted": "2026-11-29", "scores": [4, 6, 5, 3, 5, 5, 5, 3, 4, 5, 5, 4, 5, 4, 6, 3, 5, 4] },
+        { "round": "r-1024-1122", "source": "photo", "status": "correction", "submitted": "2026-11-22", "scores": [5, 6, 4, 4, 5, 6, 5, 3, 5, 4, 6, 5, 4, 3, 6, 4, 5, 5], "written": { "out": 44, "in": 42, "total": 86 }, "clubNote": { "th": "ยอดรวมเก้าหลุมแรกบนการ์ดเขียนไว้ 44 แต่รวมรายหลุมได้ 43 กรุณาตรวจคะแนนหลุม 5 กับภาพการ์ดอีกครั้ง", "en": "The card's front nine total says 44, but the holes add up to 43. Please check hole 5 against the photo." } },
+        { "round": "r-1024-1115", "source": "clubhouse", "status": "accepted", "submitted": "2026-11-15", "scores": [5, 5, 4, 4, 4, 6, 4, 3, 5, 4, 6, 4, 5, 3, 5, 4, 4, 5] },
+        { "round": "r-1024-1108", "source": "typed", "status": "draft", "submitted": null, "scores": [4, 5, 5, 3, 5, 6, 4, 4, 5, null, null, null, null, null, null, null, null, null] }
+      ]
+    },
+    {
+      "id": "KK-2048",
+      "password": "preview2048",
+      "name": { "th": "มาลี กรีนไซด์", "en": "Malee Greenside" },
+      "initials": "MG",
+      "tier": { "th": "สมาชิกวิสามัญ", "en": "Extraordinary member" },
+      "since": "2026",
+      "trays": [
+        { "date": "2026-12-01", "kind": "credit", "qty": 5, "note": { "th": "สิทธิ์สมาชิกใหม่", "en": "New member credit" } },
+        { "date": "2026-12-09", "kind": "redemption", "qty": -1, "note": { "th": "ช่อง A02 ชั้นบน", "en": "Bay A02, upper floor" } }
+      ],
+      "rounds": [
+        { "id": "r-2048-1212", "date": "2026-12-12", "time": "15:20", "start": "10", "tee": "red" },
+        { "id": "r-2048-1205", "date": "2026-12-05", "time": "14:56", "start": "1", "tee": "red" }
+      ],
+      "cards": []
+    }
+  ]
+}

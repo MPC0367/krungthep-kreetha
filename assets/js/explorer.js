@@ -2,6 +2,9 @@
 // selection, tee choice, camera presets, layers and an always-available text guide.
 // A hole change updates everything on the page from the same record: number, guide, breadcrumb,
 // previous/next links, poster, photographs, status message, title and URL. Stale loads are discarded.
+// On compact screens the same page opens as a portrait yardage book: the club's diagram first, the hole's
+// facts on top, page controls below, and a page that turns with a horizontal swipe (book.js decides).
+import { swipeIntent, swipeCommit, fromEdge, turnTo, TURN, savedTee, saveTee } from "./book.js";
 const html = document.documentElement;
 const lang = html.lang === "th" ? "th" : "en"; // content language (zh/ja pages are translated from English)
 const route = ["th", "en", "zh", "ja"].includes(html.lang) ? html.lang : "en"; // the page's own language route
@@ -14,6 +17,10 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const reduceQ = matchMedia("(prefers-reduced-motion: reduce)");
 const still = () => reduceQ.matches || html.classList.contains("is-paused"); // reduced motion or the site's Pause motion
 const touch = matchMedia("(pointer: coarse)").matches;
+const compactQ = matchMedia("(max-width: 760px)");
+const compact = () => compactQ.matches;
+const MODES = ["3d", "2d", "photos", "fly"];
+const defaultMode = compact() ? "2d" : "3d"; // the book opens on the diagram: no 3D download until asked
 
 const app = document.querySelector("[data-explorer]");
 const HOLES = JSON.parse(document.getElementById("holes-data").textContent);
@@ -23,8 +30,9 @@ const panel = app.querySelector("[data-panel]");
 const status = app.querySelector("[data-scene-status]");
 const params = new URLSearchParams(location.search);
 let savedUnits = null; try { savedUnits = sessionStorage.getItem("kk.units"); } catch {}
+const BOOK = JSON.parse(document.getElementById("book-data")?.textContent || "{}");
 const state = {
-  hole: Number(app.dataset.hole), tee: params.get("tee") || "1", mode: params.get("mode") || "3d", view: params.get("view") || "top",
+  hole: Number(app.dataset.hole), tee: params.get("tee") || savedTee() || "1", mode: MODES.includes(params.get("mode")) ? params.get("mode") : defaultMode, view: params.get("view") || "top",
   units: params.get("units") === "m" || savedUnits === "m" ? "m" : "yd", carry: 220, layers: { water: true, trees: true, redline: true, tees: true, line: true, carry: false, labels: true },
 };
 const carried = window.kk?.takeCarry?.();
@@ -52,7 +60,7 @@ function renderPanel(h) {
   const src = (thText, enText) => (th ? thText : enText);
   panel.innerHTML = `
     <div class="xp-head"><span class="xp-n" aria-hidden="true">${pad2(h.n)}</span><div><h1 class="h3" id="hole-title">${th ? `หลุมที่ ${h.n}` : `Hole ${h.n}`}</h1><p class="muted small">${h.par ? `${th ? "พาร์" : "Par"} ${h.par}` : th ? "รอยืนยันพาร์" : "Par to be confirmed"}${sel?.yards ? (th ? ` ระยะ ${fmt(sel.yards)} จากแท่นทีสี${sel.name.th}` : `, ${fmt(sel.yards)} from the ${sel.name.en.toLowerCase()} tees`) : ""}</p></div></div>
-    ${h.display === "ILLUSTRATIVE_3D" ? `<p class="tag demo wrap">${th ? "แบบจำลองประกอบ ลอกจากแผนผังของสมาคม ไม่ใช่ข้อมูลสำรวจ" : "Illustrative model traced from the club's diagram, not surveyed"}</p>` : ""}
+    ${h.display === "ILLUSTRATIVE_3D" ? `<p class="photo-note">${th ? "แบบจำลองประกอบ ลอกจากแผนผังของสมาคม ไม่ใช่ข้อมูลสำรวจ" : "Illustrative model traced from the club's diagram, not surveyed"}</p>` : ""}
     ${h.issues.length ? `<div class="notice warn"><span>${h.issues.map((i) => esc(i[lang] || i.en || i)).join(" ")}</span></div>` : ""}
     <p>${esc(T(h.d))}</p>
     ${h.heritage ? `<p class="heritage-note">${esc(T(h.heritage))}</p>` : ""}
@@ -77,6 +85,7 @@ function renderChrome(h) {
   p.href = holeData(prev).url; p.innerHTML = `&larr; ${pad2(prev)}`; p.setAttribute("aria-label", th ? `หลุมก่อนหน้า หลุม ${prev}` : `Previous hole, ${prev}`);
   x.href = holeData(next).url; x.innerHTML = `${pad2(next)} &rarr;`; x.setAttribute("aria-label", th ? `หลุมถัดไป หลุม ${next}` : `Next hole, ${next}`);
   document.querySelectorAll("[data-hole-rail] [data-hole], [data-hole-grid] [data-hole]").forEach((a) => { if (Number(a.dataset.hole) === n) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  renderBook(h);
   sceneBox.setAttribute("aria-label", th ? `แบบจำลองหลุมที่ ${n} ใช้ปุ่มด้านล่างหรือคำบรรยายด้านข้างแทนการลากได้` : `Model of hole ${n}. Use the buttons or the text guide instead of dragging.`);
   // The poster shows this hole's diagram until the model has drawn.
   const poster = sceneBox.querySelector(".poster");
@@ -136,13 +145,13 @@ function engage(on) {
   app.classList.toggle("is-engaged", on);
 }
 
-async function show3D(h, my) {
+async function show3D(h, my, { quiet = false } = {}) {
   if (!has3d(h)) { setMode(h.diagram ? "2d" : "photos", { silent: true }); return; }
   const s = await ensureScene();
   if (my !== token) return;
   if (!s) { setMode(h.diagram ? "2d" : "photos", { silent: true }); return; }
   app.classList.add("is-loading");
-  say(th ? `กำลังโหลดแบบจำลองหลุม ${h.n}` : `Loading the hole ${h.n} model`);
+  if (!quiet) say(th ? `กำลังโหลดแบบจำลองหลุม ${h.n}` : `Loading the hole ${h.n} model`);
   try {
     // Data and picture load together; the current model stays on screen until both are in.
     const [full, tx] = await Promise.all([holeJSON(h.n), h.clean ? s.texture(h.clean).catch(() => null) : null]);
@@ -154,7 +163,7 @@ async function show3D(h, my) {
     s.retain?.([h.clean, ...near(h.n).map((k) => holeData(k)?.clean)]);
     prefetchNear(h.n);
     s.preset(state.view, { instant: true });
-    say(th ? `แบบจำลองหลุม ${h.n} พร้อมแล้ว` : `Hole ${h.n} model ready`);
+    if (!quiet) say(th ? `แบบจำลองหลุม ${h.n} พร้อมแล้ว` : `Hole ${h.n} model ready`);
   } catch {
     if (my !== token) return;
     say(th ? "โหลดแบบจำลองไม่สำเร็จ แสดงแผนผังสองมิติแทน" : "The model did not load; showing the 2D diagram");
@@ -182,11 +191,26 @@ function renderFlat(h) {
   flat.innerHTML = h.diagram ? `<img src="${h.cut || h.diagram}" alt="${esc(h.diagramAlt[lang])}" draggable="false" width="832" height="1248">` : `<p class="muted" style="padding:32px">${th ? "ยังไม่มีแผนผังของหลุมนี้" : "No diagram published for this hole yet"}</p>`;
   z = { s: 1, x: 0, y: 0 }; applyZ();
 }
-function applyZ() { const im = flat.querySelector("img"); if (im) im.style.transform = `translate(${z.x}px, ${z.y}px) scale(${z.s})`; }
-let drag = null;
-flat.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" && !app.classList.contains("is-engaged")) return; drag = { x: e.clientX - z.x, y: e.clientY - z.y }; flat.setPointerCapture(e.pointerId); });
-flat.addEventListener("pointermove", (e) => { if (!drag) return; z.x = e.clientX - drag.x; z.y = e.clientY - drag.y; applyZ(); });
-flat.addEventListener("pointerup", () => { drag = null; });
+function applyZ() { const im = flat.querySelector("img"); if (im) im.style.transform = `translate(${z.x}px, ${z.y}px) scale(${z.s})`; app.classList.toggle("is-zoomed", z.s > 1.01); }
+// A zoomed diagram pans first (one finger drags it, the page does not turn); two fingers pinch it.
+let drag = null, pinch = null;
+const pts = new Map();
+const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+flat.addEventListener("pointerdown", (e) => {
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pts.size === 2 && e.pointerType === "touch") { pinch = { d: gap(), s: z.s }; drag = null; return; }
+  if (e.pointerType === "touch" && !app.classList.contains("is-engaged") && z.s <= 1.01) return;
+  drag = { x: e.clientX - z.x, y: e.clientY - z.y }; flat.setPointerCapture(e.pointerId);
+});
+flat.addEventListener("pointermove", (e) => {
+  if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && pts.size >= 2) { z.s = Math.min(4, Math.max(1, pinch.s * gap() / pinch.d)); applyZ(); return; }
+  if (!drag) return; z.x = e.clientX - drag.x; z.y = e.clientY - drag.y; applyZ();
+});
+const flatUp = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; if (z.s <= 1.01 && (z.x || z.y)) { z = { s: 1, x: 0, y: 0 }; applyZ(); } };
+// Ends are heard on the window: a page turn captures the pointer on the viewport, so the flat never sees its up.
+addEventListener("pointerup", (e) => { if (pts.has(e.pointerId)) flatUp(e); }, true);
+addEventListener("pointercancel", (e) => { if (pts.has(e.pointerId)) flatUp(e); }, true);
 flat.addEventListener("wheel", (e) => { if (!app.classList.contains("is-engaged")) return; e.preventDefault(); z.s = Math.min(4, Math.max(0.6, z.s * (e.deltaY < 0 ? 1.12 : 0.89))); applyZ(); }, { passive: false });
 
 function renderPhotos(h) {
@@ -194,9 +218,169 @@ function renderPhotos(h) {
   box.innerHTML = h.photos.length ? `<div class="gallery" data-gallery>${h.photos.map((p) => `<button type="button" data-full="${p.src}"><img src="${p.small}" alt="${esc(p.alt[lang])}" loading="lazy" width="560" height="373"></button>`).join("")}</div>` : `<p class="muted" style="padding:32px">${th ? "ยังไม่มีภาพถ่ายที่ยืนยันว่าเป็นหลุมนี้" : "No photograph is confirmed for this hole yet"}</p>`;
 }
 
+// ---------- flyover placeholder ----------
+// Every hole has a manifest entry (content/flyovers.json). Until a film is filmed, approved and licensed, the
+// hole's own still shows with a plain sentence; a render is never passed off as drone footage.
+const fly = app.querySelector("[data-fly]");
+function renderFly(h) {
+  const f = BOOK.fly?.find((x) => x.n === h.n);
+  const poster = f?.poster || h.cut;
+  if (fly.dataset.hole === String(h.n)) return;
+  fly.dataset.hole = String(h.n);
+  if (f?.src) {
+    fly.innerHTML = `<figure class="fly-film"><video controls playsinline preload="none" poster="${esc(poster)}" src="${esc(f.src)}"></video><figcaption class="photo-note">${th ? `วิดีโอโดรนบินผ่านหลุมที่ ${h.n}` : `Drone flyover of hole ${h.n}`}</figcaption></figure>`;
+    return;
+  }
+  const still = f?.kind === "photo" ? (th ? "ภาพนิ่งจากภาพถ่ายหลุมของสมาคม ไม่ใช่ภาพจากโดรน" : "A still from the club's photograph of the hole, not drone footage") : (th ? "ภาพนิ่งจากแผนผังหลุมของสมาคม ไม่ใช่ภาพจากโดรน" : "A still from the club's diagram of the hole, not drone footage");
+  fly.innerHTML = `<figure class="fly-hold${f?.kind === "diagram" ? " is-diagram" : ""}"><img src="${esc(poster)}" alt="${esc(f?.alt?.[lang] || h.diagramAlt?.[lang] || "")}" decoding="async" draggable="false"><figcaption><b>${th ? `วิดีโอโดรนบินผ่านหลุมที่ ${h.n} รอนัดถ่ายทำกับสมาคม` : `Drone flyover of hole ${h.n}: filming to be arranged with the club`}</b><span>${still}</span></figcaption></figure>`;
+}
+
+// ---------- the portrait yardage book (compact screens) ----------
+const book = app.querySelector("[data-book]");
+const pages = app.querySelector("[data-pages]");
+const peek = app.querySelector("[data-peek]");
+const viewport = app.querySelector(".xp-viewport");
+const fmtTee = (h, t) => (th ? `แท่นทีสี${t.name.th}` : `${t.name.en} tee`);
+function renderBook(h) {
+  const head = app.querySelector("[data-book-head]"); if (!head) return;
+  const t = h.tees.find((x) => x.id === state.tee) || h.tees[0];
+  const si = BOOK.si?.[h.n - 1];
+  head.innerHTML = `<span class="bh-n" aria-hidden="true">${pad2(h.n)}</span><div class="bh-facts"><p class="bh-line">${h.par ? `<span>${th ? "พาร์" : "Par"} ${h.par}</span>` : ""}${si ? `<span>${th ? "ลำดับความยาก" : '<abbr title="Stroke index">SI</abbr>'} ${si}</span>` : ""}</p>${t ? `<p class="bh-tee"><i class="tee-dot" style="--tee:${t.color}" aria-hidden="true"></i><span>${fmtTee(h, t)}</span><b class="num">${t.yards != null ? fmt(t.yards) : (th ? "รอยืนยัน" : "To confirm")}</b></p>` : ""}</div>`;
+  renderNav(h);
+  // Warm one neighbour only: the next page's diagram (the previous one at 18). Nothing on a data-saving connection.
+  if (compact() && !navigator.connection?.saveData) { const nb = holeData(turnTo(h.n, 1) || turnTo(h.n, -1)); if (nb?.cut) { const im = new Image(); im.decoding = "async"; im.src = nb.cut; } }
+}
+function renderNav(h) {
+  const nav = app.querySelector("[data-book-nav]"); if (!nav) return;
+  const n = h.n, prev = turnTo(n, -1), next = turnTo(n, 1);
+  const all = `<button type="button" class="btn small secondary" data-open-grid aria-haspopup="dialog" aria-expanded="false" aria-controls="hole-grid-sheet">${th ? "ทุกหลุม" : "All holes"}</button>`;
+  nav.innerHTML = (prev ? `<a class="btn small secondary bn-prev" data-book-turn="-1" href="${holeData(prev).url}" aria-label="${th ? `หลุมก่อนหน้า หลุม ${prev}` : `Previous hole, ${prev}`}">&larr; ${pad2(prev)}</a>` : all)
+    + (n === 1 ? "" : n === 18 ? `<a class="btn small secondary" href="${link("scorecard/")}#h18">${th ? "สกอร์การ์ด" : "Scorecard"}</a>` : all)
+    + (next ? `<a class="btn small bn-next" data-book-turn="1" href="${holeData(next).url}" aria-label="${th ? `หลุมถัดไป หลุม ${next}` : `Next hole, ${next}`}">${pad2(next)} &rarr;</a>` : `<a class="btn small bn-next" data-book-to="1" href="${holeData(1).url}">${th ? "กลับไปหลุม 1" : "Return to 1"}</a>`);
+}
+app.querySelector("[data-book-nav]")?.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-book-turn], [data-book-to]"); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  if (a.dataset.bookTo) go(Number(a.dataset.bookTo), 1, { focusNav: true }); else turn(Number(a.dataset.bookTurn), { focusNav: true });
+});
+const peekSrc = (h) => (state.mode === "photos" && h.photos[0] ? h.photos[0].small : state.mode === "fly" ? (BOOK.fly?.find((x) => x.n === h.n)?.poster || h.cut) : h.cut);
+function setPeek(h, dir) {
+  if (!h) { peek.hidden = true; return; }
+  const src = peekSrc(h); const im = peek.firstElementChild;
+  if (src && !im.src.endsWith(src)) im.src = src;
+  peek.hidden = !src; peek.dataset.side = dir > 0 ? "next" : "prev";
+  peek.classList.toggle("is-photo", state.mode === "photos" || (state.mode === "fly" && BOOK.fly?.find((x) => x.n === h.n)?.kind === "photo"));
+}
+let turning = false;
+/** One page turn from a button, an arrow key or a swipe. The book stops at 01 and 18; wider screens wrap like their links. */
+function turn(dir, opts = {}) {
+  const n = state.hole;
+  const to = compact() ? turnTo(n, dir) : dir > 0 ? (n === 18 ? 1 : n + 1) : (n === 1 ? 18 : n - 1);
+  if (to == null) { endOfBook(dir); return false; }
+  go(to, dir, opts);
+  return true;
+}
+function endOfBook(dir) {
+  say(dir > 0 ? (th ? "หลุมสุดท้ายแล้ว ดูสกอร์การ์ดหรือกลับไปหลุม 1 ได้จากปุ่มด้านล่าง" : "Last hole. The scorecard and a return to hole 1 are below.") : (th ? "หลุมแรกแล้ว เลือกหลุมอื่นได้จากปุ่มทุกหลุม" : "First hole. All holes opens the full index."));
+}
+async function go(to, dir, { from = 0, focusNav = false } = {}) {
+  if (turning || !holeData(to)) return;
+  turning = true;
+  const w = viewport.clientWidth || 1;
+  try {
+    // A 2D slide of about 220 ms on compact screens; no slide at all under reduced motion or Pause.
+    if (compact() && !still() && pages.animate) {
+      setPeek(holeData(to), dir);
+      const ms = Math.max(120, TURN.settle * (1 - Math.min(1, Math.abs(from) / w)) + 60);
+      const a = pages.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${-dir * w}px)` }], { duration: ms, easing: "cubic-bezier(.2,.7,.2,1)", fill: "forwards" });
+      await a.finished.catch(() => {});
+      swap(to); a.cancel();
+    } else swap(to);
+  } finally {
+    pages.style.transform = ""; peek.hidden = true; turning = false;
+  }
+  if (focusNav) (app.querySelector(`[data-book-nav] [data-book-turn="${dir}"]`) || app.querySelector("[data-book-nav] .bn-next, [data-book-nav] .bn-prev"))?.focus();
+}
+function swap(to) {
+  const h = holeData(to);
+  selectHole(to, { push: true, quiet: true });
+  // Said once per committed turn: "Hole 8 of 18, par 3".
+  lastSaid = "";
+  say(th ? `หลุมที่ ${h.n} จาก 18 พาร์ ${h.par}` : `Hole ${h.n} of 18, par ${h.par}`);
+}
+function springBack(dx) {
+  if (!dx || still() || !pages.animate) { pages.style.transform = ""; peek.hidden = true; return; }
+  const a = pages.animate([{ transform: `translateX(${dx}px)` }, { transform: "translateX(0)" }], { duration: TURN.settle, easing: "cubic-bezier(.2,.7,.2,1)" });
+  pages.style.transform = ""; a.finished.then(() => { peek.hidden = true; }, () => {});
+}
+// Swipe an unzoomed page: horizontal intent first, then about a fifth of the width commits. Edge starts
+// (the browser's back and forward), vertical drags (page scroll), a zoomed diagram, a pinched page and a
+// rotating 3D model are all left alone.
+let g = null, swallowClick = 0;
+viewport.addEventListener("pointerdown", (e) => {
+  if (!compact() || turning || g || (e.pointerType !== "touch" && e.pointerType !== "pen")) return;
+  if (app.classList.contains("is-engaged") || z.s > 1.01 || (window.visualViewport?.scale || 1) > 1.01) return;
+  if (state.mode === "3d" || e.target.closest("[data-tools3d], .xp-layers")) return;
+  if (fromEdge(e.clientX, innerWidth)) return;
+  g = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, mode: "pending", w: viewport.clientWidth || 1 };
+});
+viewport.addEventListener("pointermove", (e) => {
+  if (!g || e.pointerId !== g.id) return;
+  if (pts.size > 1) { if (g.mode === "turn") springBack(g.dx); g = null; return; } // a second finger means pinch, not a turn
+  const dx = e.clientX - g.x, dy = e.clientY - g.y;
+  if (g.mode === "pending") {
+    g.mode = swipeIntent(dx, dy);
+    if (g.mode === "scroll") { g = null; return; }
+    if (g.mode === "turn") { try { viewport.setPointerCapture(e.pointerId); } catch {} app.classList.add("is-turning"); }
+  }
+  if (g.mode !== "turn") return;
+  g.dx = dx;
+  const dir = dx < 0 ? 1 : -1, target = turnTo(state.hole, dir);
+  setPeek(target ? holeData(target) : null, dir);
+  if (!still()) pages.style.transform = `translateX(${target ? dx : dx * 0.22}px)`; // the covers resist
+});
+function endSwipe(e, cancelled) {
+  if (!g || e.pointerId !== g.id) return;
+  const was = g; g = null; app.classList.remove("is-turning");
+  if (was.mode !== "turn") return;
+  swallowClick = performance.now();
+  const dir = cancelled ? 0 : swipeCommit(was.dx, was.w);
+  const to = dir ? turnTo(state.hole, dir) : null;
+  if (to != null) go(to, dir, { from: was.dx });
+  else { springBack(turnTo(state.hole, was.dx < 0 ? 1 : -1) ? was.dx : was.dx * 0.22); if (dir) endOfBook(dir); }
+}
+viewport.addEventListener("pointerup", (e) => endSwipe(e, false));
+viewport.addEventListener("pointercancel", (e) => endSwipe(e, true));
+// The tap that ends a swipe never opens a photo.
+viewport.addEventListener("click", (e) => { if (performance.now() - swallowClick < 350) { e.preventDefault(); e.stopPropagation(); } }, true);
+// Pinch-zooming the page hands every gesture on the figure back to the browser.
+window.visualViewport?.addEventListener("resize", () => app.classList.toggle("is-pinched", (visualViewport.scale || 1) > 1.01));
+// Arrow keys turn the page anywhere outside form fields, menus, dialogs and the 3D model (which uses them to orbit).
+document.addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+  const t = e.target instanceof Element ? e.target : null;
+  if (t?.closest("input, select, textarea, [contenteditable=''], [contenteditable='true'], [role='listbox'], [role='slider'], [role='radiogroup'], [role='tablist'], [role='dialog'], [role='menu'], [data-scene], .hole-rail, .lightbox, nav.nav, .lang-menu, .site-header")) return;
+  if ((grid && !grid.hidden) || document.querySelector(".lightbox:not([hidden]), .menu-sheet:not([hidden])")) return;
+  e.preventDefault();
+  turn(e.key === "ArrowRight" ? 1 : -1);
+});
+// The book fits the first screen: from its top to the bottom of the visible window, measured at load and
+// again when the width or orientation changes (not while mobile toolbars slide in and out).
+let fitW = 0;
+function fitBook() {
+  if (!book) return;
+  if (!compact()) { book.style.removeProperty("--book-h"); fitW = 0; return; }
+  if (fitW === innerWidth) return;
+  fitW = innerWidth;
+  const top = book.getBoundingClientRect().top + scrollY;
+  book.style.setProperty("--book-h", `${Math.max(420, Math.round(innerHeight - top - 8))}px`);
+}
+addEventListener("resize", fitBook);
+compactQ.addEventListener?.("change", () => { fitW = 0; fitBook(); });
+
 // ---------- modes, holes, tees ----------
 // Only the controls that work in the active view are shown: cameras and layers in 3D, zoom in 3D and 2D.
-function setMode(mode, { silent } = {}) {
+function setMode(mode, { silent, quiet } = {}) {
   const h = holeData(state.hole);
   state.mode = mode;
   app.dataset.mode = mode;
@@ -205,10 +389,12 @@ function setMode(mode, { silent } = {}) {
     b.hidden = (b.dataset.mode === "3d" && !has3d(h)) || (b.dataset.mode === "2d" && !h.diagram);
   });
   sceneBox.hidden = mode !== "3d"; flat.hidden = mode !== "2d"; app.querySelector("[data-photos]").hidden = mode !== "photos";
-  app.querySelector("[data-tools3d]").hidden = mode === "photos";
+  fly.hidden = mode !== "fly"; if (mode === "fly") renderFly(h);
+  app.querySelector("[data-tools3d]").hidden = mode === "photos" || mode === "fly";
   app.querySelector(".xp-presets").hidden = mode !== "3d";
   app.querySelector(".xp-layers").hidden = mode !== "3d";
-  if (mode !== "3d") say(mode === "2d" ? (th ? `แผนผังหลุมที่ ${h.n} ของสมาคม` : `The club's diagram of hole ${h.n}`) : h.photos.length ? (th ? `ภาพถ่ายหลุมที่ ${h.n} จำนวน ${h.photos.length} ภาพ` : `Hole ${h.n} photographs, ${h.photos.length}`) : (th ? `ยังไม่มีภาพถ่ายของหลุมที่ ${h.n}` : `No photographs of hole ${h.n} yet`));
+  if (mode === "fly" && !quiet) say(th ? `วิดีโอโดรนบินผ่านหลุมที่ ${h.n} ยังไม่ได้ถ่ายทำ` : `Hole ${h.n} flyover: not filmed yet`);
+  else if (mode !== "3d" && !quiet) say(mode === "2d" ? (th ? `แผนผังหลุมที่ ${h.n} ของสมาคม` : `The club's diagram of hole ${h.n}`) : h.photos.length ? (th ? `ภาพถ่ายหลุมที่ ${h.n} จำนวน ${h.photos.length} ภาพ` : `Hole ${h.n} photographs, ${h.photos.length}`) : (th ? `ยังไม่มีภาพถ่ายของหลุมที่ ${h.n}` : `No photographs of hole ${h.n} yet`));
   if (mode === "3d" && !silent) show3D(h, token);
   syncUrl();
 }
@@ -217,13 +403,13 @@ function syncUrl() {
   const h = holeData(state.hole);
   const u = new URL(h.url, location.href);
   if (state.tee !== "1") u.searchParams.set("tee", state.tee);
-  if (state.mode !== "3d") u.searchParams.set("mode", state.mode);
+  if (state.mode !== defaultMode) u.searchParams.set("mode", state.mode);
   if (state.view !== "top") u.searchParams.set("view", state.view);
   if (state.units === "m") u.searchParams.set("units", "m");
   try { history.replaceState({ hole: state.hole }, "", u.pathname + u.search); } catch {}
 }
 
-async function selectHole(n, { push = false } = {}) {
+async function selectHole(n, { push = false, quiet = false } = {}) {
   const h = holeData(n); if (!h) return;
   const my = ++token;
   state.hole = n;
@@ -233,9 +419,9 @@ async function selectHole(n, { push = false } = {}) {
   renderChrome(h); renderTees(h); renderPanel(h); renderFlat(h); renderPhotos(h);
   // The visitor's chosen view is kept; a hole that cannot show it falls back without changing the choice.
   const pref = state.prefer;
-  const want = pref === "3d" && has3d(h) ? "3d" : pref === "photos" && h.photos.length ? "photos" : (pref === "2d" || pref === "3d") && h.diagram ? "2d" : h.photos.length ? "photos" : h.diagram ? "2d" : has3d(h) ? "3d" : "photos";
-  setMode(want, { silent: true });
-  if (want === "3d") await show3D(h, my);
+  const want = pref === "fly" ? "fly" : pref === "3d" && has3d(h) ? "3d" : pref === "photos" && h.photos.length ? "photos" : (pref === "2d" || pref === "3d") && h.diagram ? "2d" : h.photos.length ? "photos" : h.diagram ? "2d" : has3d(h) ? "3d" : "photos";
+  setMode(want, { silent: true, quiet });
+  if (want === "3d") await show3D(h, my, { quiet });
   if (my === token) syncUrl();
 }
 
@@ -245,9 +431,9 @@ function renderTees(h) {
 }
 app.querySelector("[data-tees]").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tee]"); if (!b) return;
-  state.tee = b.dataset.tee;
+  state.tee = b.dataset.tee; saveTee(state.tee);
   app.querySelectorAll("[data-tee]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-  renderPanel(holeData(state.hole));
+  renderPanel(holeData(state.hole)); renderBook(holeData(state.hole));
   if (scene?.data) { scene.reduced = still(); scene.setTee(state.tee); relabel(); if (["tee", "landing"].includes(state.view)) scene.preset(state.view); }
   say(th ? `เลือกแท่นทีสี${teeName(holeData(state.hole), state.tee)}` : `${teeName(holeData(state.hole), state.tee)} tees selected`);
   syncUrl();
@@ -276,7 +462,7 @@ function setUnits(u) {
   state.units = u; app.dataset.units = u;
   try { sessionStorage.setItem("kk.units", u); } catch {}
   app.querySelectorAll("[data-unit]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.unit === u)));
-  const h = holeData(state.hole); renderPanel(h); renderTees(h); relabel(); carryOut();
+  const h = holeData(state.hole); renderPanel(h); renderTees(h); renderBook(h); relabel(); carryOut();
 }
 app.querySelector("[data-units]")?.addEventListener("click", (e) => { const b = e.target.closest("[data-unit]"); if (!b) return; setUnits(b.dataset.unit); say(state.units === "m" ? (th ? "แสดงระยะเป็นเมตร" : "Distances in metres") : (th ? "แสดงระยะเป็นหลา" : "Distances in yards")); syncUrl(); });
 
@@ -300,14 +486,14 @@ document.addEventListener("click", (e) => {
   selectHole(Number(a.dataset.hole), { push: true });
   app.querySelector("[data-scene-wrap]").scrollIntoView({ behavior: still() ? "auto" : "smooth", block: "nearest" });
 });
-app.querySelectorAll("[data-prev], [data-next]").forEach((a) => a.addEventListener("click", (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); const n = state.hole; selectHole(a.hasAttribute("data-prev") ? (n === 1 ? 18 : n - 1) : (n === 18 ? 1 : n + 1), { push: true }); }));
+app.querySelectorAll("[data-prev], [data-next]").forEach((a) => a.addEventListener("click", (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); turn(a.hasAttribute("data-prev") ? -1 : 1); }));
 addEventListener("popstate", (e) => { const n = e.state?.hole || Number(location.pathname.match(/holes\/(\d\d)/)?.[1]); if (n && n !== state.hole) selectHole(n); });
 
-// All-holes grid (mobile)
+// All-holes grid: opened from the bar or the book's page controls; focus returns to whichever opened it.
 const grid = document.querySelector("[data-hole-grid-dialog]");
-const opener = document.querySelector("[data-open-grid]");
-function closeGrid() { if (grid && !grid.hidden) { grid.hidden = true; opener?.setAttribute("aria-expanded", "false"); opener?.focus(); } }
-opener?.addEventListener("click", () => { grid.hidden = false; opener.setAttribute("aria-expanded", "true"); (grid.querySelector("a[aria-current]") || grid.querySelector("a"))?.focus(); });
+let opener = null;
+function closeGrid() { if (grid && !grid.hidden) { grid.hidden = true; opener?.setAttribute("aria-expanded", "false"); if (opener?.isConnected) opener.focus(); } }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-open-grid]"); if (!b || !grid) return; opener = b; grid.hidden = false; b.setAttribute("aria-expanded", "true"); (grid.querySelector("a[aria-current]") || grid.querySelector("a"))?.focus(); });
 grid?.querySelector("[data-close-grid]")?.addEventListener("click", closeGrid);
 grid?.addEventListener("keydown", (e) => {
   if (e.key === "Escape") return closeGrid();
@@ -318,6 +504,7 @@ grid?.addEventListener("keydown", (e) => {
 
 // Start
 app.classList.add("is-ready");
+fitBook();
 app.dataset.units = state.units;
 app.querySelectorAll("[data-unit]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.unit === state.units)));
 carryOut();
