@@ -1,4 +1,5 @@
-// The course and facilities plans (src/build/plans.mjs): a readout that follows the pointer and keyboard
+// The course and facilities plans (src/build/plans.mjs): a live satellite base under the outlines (with the
+// drawn plan kept whenever the imagery cannot load), a readout that follows the pointer and keyboard
 // focus, the tee choice, zoom for small screens (the plan grows and pans sideways, so vertical page
 // scroll is never taken over), the members clubhouse for signed-in members, and the zoom, position and
 // hole put back after the browser's Back button.
@@ -84,6 +85,8 @@ function setup(fig) {
     dir.addEventListener("focusout", (e) => { if (!dir.contains(e.relatedTarget)) set(null); });
   }
 
+  const sat = satellite(fig, svg);
+  zoomBtns.forEach((b) => b.addEventListener("click", () => sat.refresh()));
   if (kind === "course") teeChoice(fig, set, () => current);
   if (kind === "facilities") membersLayer(fig, items, set);
 
@@ -162,7 +165,7 @@ function membersLayer(fig, items, set) {
     }
     return fig.dataset.membersFallback;
   }
-  const remove = () => { fig.querySelector('a.kp-fac[data-fac="members"]')?.remove(); document.querySelector('[data-plan-dir] li[data-fac="members"]')?.remove(); };
+  const remove = () => { fig.querySelector("#kp-dim-mask use[data-members]")?.remove(); fig.querySelector('a.kp-fac[data-fac="members"]')?.remove(); document.querySelector('[data-plan-dir] li[data-fac="members"]')?.remove(); };
   async function sync() {
     const m = member();
     if (!m) { remove(); set(null); return; }
@@ -176,7 +179,9 @@ function membersLayer(fig, items, set) {
       const a = document.createElementNS(NS, "a");
       a.setAttribute("href", href); a.setAttribute("class", "kp-fac members"); a.dataset.fac = "members";
       a.setAttribute("aria-label", `${data.letter}. ${t(data.name)} (${t(data.tag)})`);
-      const path = document.createElementNS(NS, "path"); path.setAttribute("class", "kp-zone members"); path.setAttribute("d", data.zone.d);
+      const path = document.createElementNS(NS, "path"); path.setAttribute("class", "kp-zone members"); path.id = "kp-z-members";
+      const cut = document.createElementNS(NS, "use"); cut.setAttribute("href", "#kp-z-members"); cut.setAttribute("fill", "#000"); cut.dataset.members = "";
+      fig.querySelector("#kp-dim-mask")?.append(cut); path.setAttribute("d", data.zone.d);
       const disc = document.createElementNS(NS, "circle"); disc.setAttribute("class", "kp-ldisc"); disc.setAttribute("cx", data.zone.anchor[0]); disc.setAttribute("cy", data.zone.anchor[1]); disc.setAttribute("r", "18");
       const text = document.createElementNS(NS, "text"); text.setAttribute("class", "kp-letter"); text.setAttribute("x", data.zone.anchor[0]); text.setAttribute("y", data.zone.anchor[1]); text.setAttribute("dy", ".35em"); text.textContent = data.letter;
       a.append(path, disc, text);
@@ -195,4 +200,65 @@ function membersLayer(fig, items, set) {
   }
   document.addEventListener("kk:member", sync);
   sync();
+}
+
+// ---------------------------------------------------------------- satellite base
+// Esri World Imagery tiles, requested at run time only (never stored), placed in plan units through the
+// registration in data-sat. The level follows the displayed size: about z17 on phones and desktops, z18
+// on high-density screens or when zoomed in. The figure switches to the imagery (class is-sat) only once
+// a whole set of tiles has arrived; any error before that, or no tiles within a few seconds (offline, a
+// Content Security Policy, a blocked host), leaves the drawn plan exactly as it was.
+function satellite(fig, svg) {
+  const none = { refresh() {} };
+  const conf = fig.dataset.sat; const layer = svg.querySelector("[data-sat-layer]");
+  if (!conf || !layer || !("IntersectionObserver" in window)) return none;
+  const NS = "http://www.w3.org/2000/svg", O = 20037508.342789244;
+  const [X0, Y0, s, TX, TY] = conf.split(" ").map(Number);
+  const vb = svg.viewBox.baseVal;
+  const tileUrl = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+  let failed = false, shown = 0, loading = 0, started = false;
+  const level = () => {
+    const r = svg.getBoundingClientRect(); if (!r.width) return 17;
+    const slice = /slice/.test(svg.getAttribute("preserveAspectRatio") || "");
+    const scale = slice ? Math.max(r.width / vb.width, r.height / vb.height) : Math.min(r.width / vb.width, r.height / vb.height);
+    const z = Math.log2((2 * O / 256) * s * scale * (window.devicePixelRatio || 1)) + 0.35;
+    return Math.max(16, Math.min(18, Math.floor(z)));
+  };
+  const fail = () => { if (shown || failed) return; failed = true; fig.dataset.satState = "off"; layer.replaceChildren(); };
+  function load(z) {
+    if (failed || z <= shown || z <= loading) return;
+    loading = z;
+    const size = (2 * O) / 2 ** z;
+    // Plan view -> Web Mercator -> tile range.
+    const mxA = (vb.x - TX) / s + X0, mxB = (vb.x + vb.width - TX) / s + X0;
+    const myA = Y0 - (vb.y - TY) / s, myB = Y0 - (vb.y + vb.height - TY) / s;
+    const x0 = Math.floor((mxA + O) / size), x1 = Math.floor((mxB + O) / size), y0 = Math.floor((O - myA) / size), y1 = Math.floor((O - myB) / size);
+    const set = document.createElementNS(NS, "g"); set.dataset.z = z;
+    let pending = 0, ok = 0, bad = 0;
+    const settle = () => {
+      if (pending) return;
+      if (!set.isConnected) return;
+      if (bad > Math.max(1, ok * 0.1)) { if (!shown) fail(); else { set.remove(); loading = shown; } return; }
+      shown = Math.max(shown, z); fig.classList.add("is-sat"); fig.dataset.satState = "on";
+      // A sharper set replaces the one under it once it has fully arrived.
+      [...layer.children].forEach((g) => { if (g !== set && Number(g.dataset.z) < z) g.remove(); });
+    };
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      const img = document.createElementNS(NS, "image");
+      const px = (-O + tx * size - X0) * s + TX, py = (Y0 - (O - ty * size)) * s + TY, w = size * s;
+      img.setAttribute("x", px.toFixed(2)); img.setAttribute("y", py.toFixed(2));
+      img.setAttribute("width", (w + 0.8).toFixed(2)); img.setAttribute("height", (w + 0.8).toFixed(2));
+      img.setAttribute("preserveAspectRatio", "none");
+      pending++;
+      img.addEventListener("load", () => { ok++; pending--; settle(); }, { once: true });
+      img.addEventListener("error", () => { bad++; pending--; if (!shown && bad >= 3 && !ok) { fail(); return; } settle(); }, { once: true });
+      img.setAttribute("href", tileUrl(z, tx, ty));
+      set.append(img);
+    }
+    layer.append(set);
+    if (!shown) setTimeout(() => { if (!shown) fail(); }, 7000);
+  }
+  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !started) { started = true; io.disconnect(); load(level()); } }, { rootMargin: "320px 0px" });
+  io.observe(fig);
+  return { refresh() { if (started && !failed && shown) requestAnimationFrame(() => load(level())); } };
 }

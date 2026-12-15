@@ -212,3 +212,35 @@ html.is-member .kp-dir-note { display: none; }
 @media (prefers-reduced-motion: reduce) { .kp *, .kp-dir * { transition: none !important; } }
 html.is-paused .kp *, html.is-paused .kp-dir * { transition: none !important; }
 @media print { .kp-tools, .kp-read-hint { display: none; } .kp { grid-template-columns: 1fr; grid-template-areas: "sheet" "read" "cap"; } .kp-read { position: static; } }
+
+/* Satellite base (src/client/plans.js): live Esri World Imagery under the same outlines. The drawn plan
+   above stays as it is until the imagery has loaded, and stays for good if it cannot load. */
+.kp-sat { opacity: 0; transition: opacity 360ms var(--ease); }
+.kp-sat image { pointer-events: none; }
+.kp-dim { display: none; fill: rgba(9, 20, 15, .4); pointer-events: none; }
+.kp-credit { display: none; position: absolute; left: 0; bottom: 0; margin: 0; padding: 3px 8px; font-size: .68rem; line-height: 1.4; color: rgba(251, 250, 245, .92); background: rgba(9, 20, 15, .46); border-top-right-radius: 6px; pointer-events: none; max-width: 100%; }
+.kp.is-sat .kp-sat { opacity: 1; }
+.kp.is-sat .kp-credit { display: block; }
+.kp.is-sat .kp-dim { display: block; }
+.kp.is-sat .kp-ctx, .kp.is-sat .kp-site, .kp.is-sat .kp-tex, .kp.is-sat .kp-qhole { display: none; }
+.kp.is-sat .kp-sheet { background: #1E2B24; border-color: transparent; }
+.kp.is-sat .kp-north { color: var(--ivory); }
+.kp.is-sat .kp-sitename { fill: var(--ivory); stroke: rgba(9, 20, 15, .75); }
+/* Holes on the imagery: a gentle tint and a crisp light edge; stronger under the pointer or focus. */
+.kp.is-sat .kp-fw { fill: rgba(206, 236, 168, .14); }
+.kp.is-sat .kp-mow, .kp.is-sat .kp-band { display: none; }
+.kp.is-sat .kp-edge { stroke: rgba(251, 250, 240, .92); stroke-width: calc(var(--k, 2.3) * 1.5px); }
+.kp.is-sat .kp-hole:hover .kp-fw, .kp.is-sat .kp-hole.is-on .kp-fw, .kp.is-sat .kp-hole:focus-visible .kp-fw { fill: rgba(37, 78, 61, .62); }
+.kp.is-sat .kp-hole:hover .kp-edge, .kp.is-sat .kp-hole.is-on .kp-edge { stroke: var(--ivory); stroke-width: calc(var(--k, 2.3) * 3px); }
+.kp.is-sat .kp-hole:focus-visible .kp-edge { stroke: var(--ink); stroke-width: calc(var(--k, 2.3) * 3px); }
+/* Facilities on the imagery: the lettered places get the same treatment; holes are not highlighted. */
+.kp.is-sat .kp-zone { fill: rgba(251, 246, 232, .16); stroke: rgba(251, 250, 240, .95); stroke-width: calc(var(--k, 1.4) * 1.6px); filter: none; }
+.kp.is-sat .kp-fac:hover .kp-zone, .kp.is-sat .kp-fac.is-on .kp-zone, .kp.is-sat .kp-fac:focus-visible .kp-zone { fill: rgba(37, 78, 61, .66); stroke: var(--ivory); stroke-width: calc(var(--k, 1.4) * 3px); }
+.kp.is-sat .kp-fac:focus-visible .kp-zone { stroke: var(--ink); }
+.kp.is-sat .kp-leader { stroke: var(--ivory); }
+.kp.is-sat .kp-pin { fill: var(--ivory); }
+@media (prefers-reduced-motion: reduce) { .kp-sat { transition: none; } }
+html.is-paused .kp-sat { transition: none; }
+/* On the imagery the drawn key no longer applies: the hint carries the facilities readout. */
+.kp.is-sat .kp-legend, .kp.is-sat .kp-facilities-keylabel { display: none; }
+@media (max-width: 640px) { .kp-credit { font-size: .6rem; padding: 2px 6px; } }
