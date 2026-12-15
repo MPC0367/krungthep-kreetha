@@ -225,6 +225,9 @@ html:not(.is-member) [data-member-avatar], html.is-member [data-member-login], h
 .progress-line { position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); background: var(--evergreen); }
 /* Over the hero the header is transparent with ivory type until the page scrolls. */
 .has-hero .site-header:not(.is-solid) { background: linear-gradient(180deg, rgba(10, 24, 19, .34), rgba(10, 24, 19, 0)); border-color: rgba(244, 242, 233, .18); color: var(--on-dark); }
+/* Scrolled away from the top (every page): paper at 60% opacity instead of solid, with a light blur so the
+   menu stays readable over whatever passes beneath. At the very top nothing changes. */
+.site-header.is-scrolled { background: rgba(244, 242, 233, .6); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); border-color: rgba(21, 42, 36, .1); }
 .has-hero .site-header:not(.is-solid) .menu-btn { border-color: rgba(244, 242, 233, .5); }
 .has-hero .site-header:not(.is-solid) .hdr-btn:hover, .has-hero .site-header:not(.is-solid) .nav-toggle:hover { background: rgba(244, 242, 233, .12); }
 .has-hero .site-header:not(.is-solid) .btn.header-cta { background: var(--ivory); color: var(--ink); border-color: var(--ivory); }

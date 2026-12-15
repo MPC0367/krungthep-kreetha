@@ -85,7 +85,7 @@ function setup(fig) {
     dir.addEventListener("focusout", (e) => { if (!dir.contains(e.relatedTarget)) set(null); });
   }
 
-  const sat = satellite(fig, svg);
+  const sat = satellite(fig, svg, view, kind === "facilities" ? { min: 18, max: 19, base: 18 } : { min: 16, max: 18 });
   zoomBtns.forEach((b) => b.addEventListener("click", () => sat.refresh()));
   if (kind === "course") teeChoice(fig, set, () => current);
   if (kind === "facilities") membersLayer(fig, items, set);
@@ -204,61 +204,87 @@ function membersLayer(fig, items, set) {
 
 // ---------------------------------------------------------------- satellite base
 // Esri World Imagery tiles, requested at run time only (never stored), placed in plan units through the
-// registration in data-sat. The level follows the displayed size: about z17 on phones and desktops, z18
-// on high-density screens or when zoomed in. The figure switches to the imagery (class is-sat) only once
-// a whole set of tiles has arrived; any error before that, or no tiles within a few seconds (offline, a
-// Content Security Policy, a blocked host), leaves the drawn plan exactly as it was.
-function satellite(fig, svg) {
+// registration in data-sat, and only for the part of the plan on screen (panning a zoomed plan fetches
+// the rest). The level follows the displayed size within each plan's range: the course plan uses z16 to
+// z18 (about z17 on phones and desktops); the facilities plan, a small corner shown large, always lays
+// z18 and adds z19 on high-density screens or when zoomed. A z19 tile that is missing or only Esri's
+// "not yet available" placeholder is skipped, so the z18 tile under it shows. The figure switches to the
+// imagery (class is-sat) once the first set has arrived; any failure before that (offline, a Content
+// Security Policy, a blocked host, nothing within a few seconds) leaves the drawn plan exactly as it was.
+function satellite(fig, svg, view, { min = 16, max = 18, base = 0 } = {}) {
   const none = { refresh() {} };
   const conf = fig.dataset.sat; const layer = svg.querySelector("[data-sat-layer]");
   if (!conf || !layer || !("IntersectionObserver" in window)) return none;
-  const NS = "http://www.w3.org/2000/svg", O = 20037508.342789244;
+  const NS = "http://www.w3.org/2000/svg", O = 20037508.342789244, FETCHED = 19;
   const [X0, Y0, s, TX, TY] = conf.split(" ").map(Number);
-  const vb = svg.viewBox.baseVal;
+  const vb = svg.viewBox.baseVal, slice = /slice/.test(svg.getAttribute("preserveAspectRatio") || "");
   const tileUrl = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
-  let failed = false, shown = 0, loading = 0, started = false;
-  const level = () => {
-    const r = svg.getBoundingClientRect(); if (!r.width) return 17;
-    const slice = /slice/.test(svg.getAttribute("preserveAspectRatio") || "");
-    const scale = slice ? Math.max(r.width / vb.width, r.height / vb.height) : Math.min(r.width / vb.width, r.height / vb.height);
-    const z = Math.log2((2 * O / 256) * s * scale * (window.devicePixelRatio || 1)) + 0.35;
-    return Math.max(16, Math.min(18, Math.floor(z)));
-  };
+  const tiles = new Set(), layers = {};
+  let failed = false, shown = false, started = false, first = null;
+  const scale = () => { const r = svg.getBoundingClientRect(); return r.width ? (slice ? Math.max(r.width / vb.width, r.height / vb.height) : Math.min(r.width / vb.width, r.height / vb.height)) : 0; };
+  const level = () => Math.max(min, Math.min(max, Math.floor(Math.log2((2 * O / 256) * s * (scale() || 0.5) * (window.devicePixelRatio || 1)) + 0.35)));
+  const layerFor = (z) => layers[z] || (layers[z] = (() => { const g = document.createElementNS(NS, "g"); g.dataset.z = z; layer.insertBefore(g, [...layer.children].find((c) => Number(c.dataset.z) > z) || null); return g; })());
+  /** The plan area on screen (inside the view, which crops a zoomed plan), in plan units, with a margin. */
+  function visible() {
+    const v = view.getBoundingClientRect(), r = svg.getBoundingClientRect(), m = svg.getScreenCTM()?.inverse();
+    if (!m || !r.width) return [vb.x, vb.y, vb.x + vb.width, vb.y + vb.height];
+    const a = new DOMPoint(Math.max(v.left, r.left), r.top).matrixTransform(m), b = new DOMPoint(Math.min(v.right, r.right), r.bottom).matrixTransform(m);
+    const pad = (b.x - a.x) * 0.08;
+    return [Math.max(vb.x, a.x - pad), Math.max(vb.y, a.y), Math.min(vb.x + vb.width, b.x + pad), Math.min(vb.y + vb.height, b.y)];
+  }
   const fail = () => { if (shown || failed) return; failed = true; fig.dataset.satState = "off"; layer.replaceChildren(); };
-  function load(z) {
-    if (failed || z <= shown || z <= loading) return;
-    loading = z;
-    const size = (2 * O) / 2 ** z;
-    // Plan view -> Web Mercator -> tile range.
-    const mxA = (vb.x - TX) / s + X0, mxB = (vb.x + vb.width - TX) / s + X0;
-    const myA = Y0 - (vb.y - TY) / s, myB = Y0 - (vb.y + vb.height - TY) / s;
-    const x0 = Math.floor((mxA + O) / size), x1 = Math.floor((mxB + O) / size), y0 = Math.floor((O - myA) / size), y1 = Math.floor((O - myB) / size);
-    const set = document.createElementNS(NS, "g"); set.dataset.z = z;
-    let pending = 0, ok = 0, bad = 0;
-    const settle = () => {
-      if (pending) return;
-      if (!set.isConnected) return;
-      if (bad > Math.max(1, ok * 0.1)) { if (!shown) fail(); else { set.remove(); loading = shown; } return; }
-      shown = Math.max(shown, z); fig.classList.add("is-sat"); fig.dataset.satState = "on";
-      // A sharper set replaces the one under it once it has fully arrived.
-      [...layer.children].forEach((g) => { if (g !== set && Number(g.dataset.z) < z) g.remove(); });
-    };
-    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-      const img = document.createElementNS(NS, "image");
-      const px = (-O + tx * size - X0) * s + TX, py = (Y0 - (O - ty * size)) * s + TY, w = size * s;
-      img.setAttribute("x", px.toFixed(2)); img.setAttribute("y", py.toFixed(2));
-      img.setAttribute("width", (w + 0.8).toFixed(2)); img.setAttribute("height", (w + 0.8).toFixed(2));
-      img.setAttribute("preserveAspectRatio", "none");
-      pending++;
-      img.addEventListener("load", () => { ok++; pending--; settle(); }, { once: true });
-      img.addEventListener("error", () => { bad++; pending--; if (!shown && bad >= 3 && !ok) { fail(); return; } settle(); }, { once: true });
-      img.setAttribute("href", tileUrl(z, tx, ty));
-      set.append(img);
+  const settle = () => {
+    if (!first || first.pending || shown || failed) return;
+    if (first.ok && first.bad <= Math.max(1, first.ok * 0.1)) { shown = true; fig.classList.add("is-sat"); fig.dataset.satState = "on"; } else fail();
+  };
+  function addTile(z, x, y, batch) {
+    const key = `${z}/${x}/${y}`; if (tiles.has(key)) return; tiles.add(key);
+    const size = (2 * O) / 2 ** z, w = size * s;
+    const img = document.createElementNS(NS, "image");
+    img.setAttribute("x", ((-O + x * size - X0) * s + TX).toFixed(2)); img.setAttribute("y", ((Y0 - (O - y * size)) * s + TY).toFixed(2));
+    img.setAttribute("width", (w + 0.8).toFixed(2)); img.setAttribute("height", (w + 0.8).toFixed(2));
+    img.setAttribute("preserveAspectRatio", "none");
+    const done = (good) => { if (batch) { batch.pending--; good ? batch.ok++ : batch.bad++; if (!good && !shown && batch.bad >= 3 && !batch.ok) fail(); settle(); } if (!good) img.remove(); };
+    img.addEventListener("load", () => done(true), { once: true });
+    img.addEventListener("error", () => done(false), { once: true });
+    if (batch) batch.pending++;
+    layerFor(z).append(img);
+    if (z < FETCHED) { img.setAttribute("href", tileUrl(z, x, y)); return; }
+    // The sharpest level is checked first: where Esri has no picture it answers with a flat grey
+    // "not yet available" tile, which is skipped so the z18 tile under it shows. (The site's Content
+    // Security Policy allows images from Esri but no fetch, so the check reads a small canvas copy.)
+    const url = tileUrl(z, x, y), probe = new Image();
+    probe.crossOrigin = "anonymous";
+    probe.onload = () => { if (placeholder(probe)) return done(false); img.setAttribute("href", url); };
+    probe.onerror = () => done(false);
+    probe.src = url;
+  }
+  function placeholder(im) {
+    try {
+      const c = document.createElement("canvas"); c.width = c.height = 16; const g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(im, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let grey = 0, sum = 0;
+      for (let i = 0; i < d.length; i += 4) { if (Math.abs(d[i] - d[i + 1]) < 5 && Math.abs(d[i + 1] - d[i + 2]) < 5) grey++; sum += d[i + 1]; }
+      const mean = sum / 256; return grey > 230 && mean > 190 && mean < 230;
+    } catch { return false; }
+  }
+  function ensure() {
+    if (failed) return;
+    const [ax, ay, bx, by] = visible(), z = level();
+    const levels = [...new Set([base || z, z])].filter((l) => l >= min && l <= max);
+    for (const l of levels) {
+      const size = (2 * O) / 2 ** l;
+      const x0 = Math.floor(((ax - TX) / s + X0 + O) / size), x1 = Math.floor(((bx - TX) / s + X0 + O) / size);
+      const y0 = Math.floor((O - (Y0 - (ay - TY) / s)) / size), y1 = Math.floor((O - (Y0 - (by - TY) / s)) / size);
+      // The first set decides between imagery and the drawn plan: the base level, or the only level.
+      const batch = !first && l === levels[0] ? (first = { pending: 0, ok: 0, bad: 0 }) : null;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) addTile(l, x, y, batch);
     }
-    layer.append(set);
+    settle();
     if (!shown) setTimeout(() => { if (!shown) fail(); }, 7000);
   }
-  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !started) { started = true; io.disconnect(); load(level()); } }, { rootMargin: "320px 0px" });
+  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting) && !started) { started = true; io.disconnect(); ensure(); } }, { rootMargin: "320px 0px" });
   io.observe(fig);
-  return { refresh() { if (started && !failed && shown) requestAnimationFrame(() => load(level())); } };
+  let raf = 0; const soon = () => { if (started && !failed && !raf) raf = requestAnimationFrame(() => { raf = 0; ensure(); }); };
+  view.addEventListener("scroll", soon, { passive: true });
+  return { refresh: soon };
 }

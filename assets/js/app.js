@@ -20,9 +20,10 @@ let ticking = false;
 function onScroll() {
   ticking = false;
   const y = scrollY;
-  // Transparent only while the opening photograph sits still under it; solid paper as soon as anything
-  // moves beneath (no glass, so nothing may scroll visibly behind the menu).
+  // At the top the header is unchanged (the fading shade over a hero photograph, plain paper elsewhere).
+  // Once the page scrolls, every page gets paper at 60% opacity (founder, 15 Dec 2026), so the page shows through.
   if (hasHero) header.classList.toggle("is-solid", y > 12);
+  header.classList.toggle("is-scrolled", y > 12);
   const max = document.documentElement.scrollHeight - innerHeight;
   header.style.setProperty("--p", max > 0 ? (y / max).toFixed(4) : 0);
   const bar = document.querySelector("[data-action-bar]");
