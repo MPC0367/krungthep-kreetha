@@ -75,7 +75,7 @@ function slotHTML(s, sessionPrice) {
   const reason = {
     full: th ? "เต็มแล้ว" : "Full", too_small: th ? `ว่างไม่พอสำหรับ ${state.golfers} ท่าน` : `Not enough places for ${state.golfers}`,
     member_only: th ? "เฉพาะสมาชิก" : "Members only", closed: th ? `ปิด${s.reason ? `: ${s.reason}` : ""}` : `Closed${s.reason ? `: ${s.reason}` : ""}`,
-    past: th ? "ผ่านไปแล้ว" : "Passed", no_rate: th ? "ยังไม่มีราคาที่ประกาศ จองทางโทรศัพท์" : "No published price; book by phone", not_eligible: th ? "ต้องยืนยันสิทธิ์สมาชิกก่อน" : "Verify membership first",
+    past: th ? "ผ่านไปแล้ว" : "Passed", no_rate: th ? "จองทางโทรศัพท์ 0-2736-0378-9" : "Book by phone: 0-2736-0378-9", not_eligible: th ? "ต้องยืนยันสิทธิ์สมาชิกก่อน" : "Verify membership first",
   }[s.state];
   const selectable = ["available", "partial", "yours"].includes(s.state);
   // The session header carries the price; a chip shows one only when it differs from its session.

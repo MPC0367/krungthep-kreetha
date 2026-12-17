@@ -88,14 +88,23 @@ function initOffer(el) {
 
   // The next date the offer can be played: inside the play dates, after today's window has passed, on a
   // day the tee sheet is open, and before the offer ends.
+  // With an offer calendar (from SPINE): only days it runs, its left-out dates and public holiday rule
+  // applied, and only while its booking window is open today.
+  const runs = (d) => {
+    const c = data.calendar; if (!c) return true;
+    if ((c.excludedDates || []).includes(d)) return false;
+    if ((data.holidays || []).includes(d)) { if (c.holidays === "exclude") return false; if (c.holidays === "add") return true; }
+    return (c.weekdays || []).includes(dow(d) || 7);
+  };
   function nextEligible(now = Date.now()) {
     const nowMin = Math.floor(((now + BKK) % 864e5) / 6e4);
     let d = bkkIso(now);
+    if (data.booking && ((data.booking.from && d < data.booking.from) || (data.booking.to && d > data.booking.to))) return null;
     if (data.window && nowMin > hm(data.window.to)) d = addDays(d, 1);
     if (data.play?.from && d < data.play.from) d = data.play.from;
     for (let i = 0; i < 90; i++, d = addDays(d, 1)) {
       if (data.play?.to && d > data.play.to) return null;
-      if ((data.closed || []).includes(dow(d))) continue;
+      if ((data.closed || []).includes(dow(d)) || !runs(d)) continue;
       if (endsAt && Date.parse(`${d}T${data.window?.from || "00:00"}:00+07:00`) >= endsAt) return null;
       return d;
     }

@@ -7,6 +7,28 @@ export function dayType(date, holidays = []) {
   return k === "sat" || k === "sun" || holidays.includes(date) ? "weekend_holiday" : "weekday";
 }
 
+/** ISO weekday of a Bangkok civil date: Monday 1 to Sunday 7. */
+export const isoWeekday = (date) => { const d = new Date(`${date}T00:00:00Z`).getUTCDay(); return d === 0 ? 7 : d; };
+const inside = (d, r) => !!r && (r.from == null || d >= r.from) && (r.to == null || d <= r.to);
+/** Does an offer calendar { weekdays, holidays: exclude | follow | add, excludedDates } allow a date? Left-out
+ *  dates always win; "follow" treats a public holiday as its own weekday; "add" runs on every public holiday. */
+export function calendarAllows(cal, date, holidays = []) {
+  if (!cal) return true;
+  if ((cal.excludedDates || []).includes(date)) return false;
+  if (holidays.includes(date)) {
+    if (cal.holidays === "exclude") return false;
+    if (cal.holidays === "add") return true;
+  }
+  return (cal.weekdays || []).includes(isoWeekday(date));
+}
+/** Is a plan priced from an offer on sale: booked today (Bangkok) inside its booking dates, for a play date
+ *  inside its play dates, on a day its calendar allows? With no booking date it is not (fail closed). */
+export function onSale(sell, { playDate, bookingDate, holidays = [] }) {
+  if (!sell) return true;
+  if (!bookingDate || !inside(bookingDate, sell.bookingDates) || !inside(playDate, sell.playDates)) return false;
+  return calendarAllows(sell.calendar, playDate, holidays);
+}
+
 export function rateVersionFor(rates, date) {
   const v = rates.versions.filter((x) => x.effectiveFrom <= date && (!x.effectiveTo || date <= x.effectiveTo));
   return v.sort((a, b) => (a.effectiveFrom < b.effectiveFrom ? 1 : -1))[0] || null;
@@ -47,6 +69,10 @@ export function buildQuote({ rates, policy, holidays, slot, category, partySize,
   const dt = dayType(slot.date, holidays);
   const plan = findPlan(version, { category, session: slot.session, dayType: dt });
   if (!plan) throw new DomainError("NO_RATE", "No published rate for this golfer category and session", { category, session: slot.session, dayType: dt });
+  // SPINE's rules (src/build/spine.mjs): a held plan is not sold online, never at an older price; a plan
+  // priced from an offer is sold only inside its booking and play dates and on the days its calendar allows.
+  if (plan.held) throw new DomainError("NO_RATE", "This rate is not sold online at the moment", { planId: plan.id, held: true });
+  if (plan.sell && !onSale(plan.sell, { playDate: slot.date, bookingDate, holidays })) throw new DomainError("NO_RATE", "This rate is not on sale for that date", { planId: plan.id, notOnSale: true });
   const lead = bookingDate ? leadDays(bookingDate, slot.date) : null;
   const base = { rateVersion: version.id, rateStatus: version.status, policyVersion: `${policy.id}@${policy.version}`, planId: plan.id, planName: plan.name, dayType: dt, session: slot.session, partySize, currency: "THB", includes: plan.includes || null, bookingDate, leadDays: lead };
   if (plan.priceMode === "member_account") {
@@ -74,6 +100,6 @@ export function buildQuote({ rates, policy, holidays, slot, category, partySize,
 export function fromPrice(rates, date, dt) {
   const v = rateVersionFor(rates, date);
   if (!v) return null;
-  const prices = v.plans.filter((p) => p.category === "visitor" && (p.dayType === dt || p.dayType === "any") && p.perGolferMinor).map((p) => p.perGolferMinor);
+  const prices = v.plans.filter((p) => p.category === "visitor" && (p.dayType === dt || p.dayType === "any") && p.perGolferMinor && !p.held && (!p.sell || inside(date, p.sell.playDates))).map((p) => p.perGolferMinor);
   return prices.length ? Math.min(...prices) : null;
 }

@@ -297,9 +297,13 @@ if (hcards.length) {
     const now = new Date(Date.now() + 7 * 3600e3); // Bangkok is UTC+7 all year
     const day = now.getUTCDay(), mins = now.getUTCHours() * 60 + now.getUTCMinutes();
     for (const card of hcards) {
-      const { w, last } = JSON.parse(card.dataset.hours);
+      const { w, last: weekLast, x } = JSON.parse(card.dataset.hours);
       const el = card.querySelector("[data-status]"); if (!el) continue;
-      const today = w[day];
+      // A dated change (x: { "YYYY-MM-DD": [opens, closes, last order] or null }) replaces that day's hours.
+      const isoAt = (k) => new Date(now.getTime() + k * 864e5).toISOString().slice(0, 10);
+      const at = (k) => (x && isoAt(k) in x ? x[isoAt(k)] : w[(day + k) % 7]);
+      const today = at(0);
+      const last = x && isoAt(0) in x ? (x[isoAt(0)]?.[2] ?? null) : weekLast;
       let state = "closed", text;
       if (today && mins >= today[0] && mins < today[1]) {
         const left = today[1] - mins;
@@ -309,8 +313,8 @@ if (hcards.length) {
       } else if (today && mins < today[0]) {
         text = th ? `ปิดอยู่ เปิด ${clock(today[0])}` : `Closed now, opens at ${clock(today[0])}`;
       } else {
-        let k = 1; while (k < 8 && !w[(day + k) % 7]) k++;
-        const next = w[(day + k) % 7];
+        let k = 1; while (k < 8 && !at(k)) k++;
+        const next = at(k);
         text = !next ? (th ? "ปิด" : "Closed") : k === 1 ? (th ? `ปิดอยู่ เปิดพรุ่งนี้ ${clock(next[0])}` : `Closed now, opens tomorrow at ${clock(next[0])}`) : (th ? `ปิดอยู่ เปิด${DAY[(day + k) % 7]} ${clock(next[0])}` : `Closed now, opens ${DAY[(day + k) % 7]} at ${clock(next[0])}`);
       }
       el.dataset.state = state;

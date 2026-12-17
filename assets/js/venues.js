@@ -34,6 +34,9 @@ const HOLIDAYS = DATA?.holidays || [];
 /** A venue's spans on a Bangkok date, in minutes: [[open, close], ...], [] when closed, "tbc" when unstated. */
 export function spansOn(hours, iso, dow, holidays = HOLIDAYS) {
   const key = DK[dow], hol = hours.holiday;
+  // A dated change from SPINE replaces that day's hours (spans null = closed all day).
+  const ex = (hours.exceptions || []).find((e) => e.date === iso);
+  if (ex) return (ex.spans || []).map(([a, b]) => [hm(a), hm(b)]);
   if (hol && holidays.includes(iso) && (!hol.days || hol.days.includes(key))) {
     if (hol.tbc) return "tbc";
     if (hol.spans) return hol.spans.map(([a, b]) => [hm(a), hm(b)]);
@@ -47,7 +50,9 @@ export function stateAt(hours, ms = Date.now()) {
   const now = bkk(ms);
   const today = spansOn(hours, now.iso, now.dow);
   if (today === "tbc") return { state: "unknown", text: T("วันหยุดนักขัตฤกษ์ กรุณาโทรสอบถามเวลาเปิดวันนี้", "Public holiday: please call to check today's hours") };
-  const last = hours.last ? hm(hours.last) : null;
+  const ex = (hours.exceptions || []).find((e) => e.date === now.iso);
+  const lastHM = ex ? (ex.last ?? hours.last) : hours.last; // a change without its own last order keeps the usual one
+  const last = lastHM ? hm(lastHM) : null;
   const span = today.find(([a, b]) => now.mins >= a && now.mins < b);
   if (span) {
     const close = span[1];
