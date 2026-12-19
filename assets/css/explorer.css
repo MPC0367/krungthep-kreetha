@@ -23,8 +23,10 @@
 .xp-label.xp-tee { background: var(--ink); color: var(--on-dark); border-color: var(--ink); }
 .xp-label.xp-carry { background: var(--evergreen); color: var(--on-dark); border-color: var(--evergreen); }
 .xp-label.xp-target { background: var(--sand-soft); }
-.xp-flat { overflow: hidden; background: transparent; display: grid; place-items: center; touch-action: pan-y; }
-.xp-flat img { height: 100%; width: auto; max-width: none; transform-origin: 50% 50%; user-select: none; cursor: grab; }
+.xp-flat { overflow: hidden; background: transparent; touch-action: pan-y; }
+/* The whole diagram always fits the frame (a tall 832 x 1248 picture in a wide frame, from tee to green); the zoom
+   buttons, the wheel and dragging enlarge it. */
+.xp-flat img { display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; transform-origin: 50% 50%; user-select: none; cursor: grab; }
 .xp-photos { overflow-y: auto; padding: 14px; background: var(--paper); }
 .xp-photos .gallery { columns: 2 220px; }
 .xp-badge { position: absolute; top: 12px; right: 12px; max-width: min(60%, 360px); }
