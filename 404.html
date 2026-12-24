@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Page not found | Krungthep Kreetha</title>
+<script>
+(function () {
+  var p = location.pathname, root = p.indexOf("/krungthep-kreetha/") === 0 ? "/krungthep-kreetha/" : "/";
+  var first = p.slice(root.length).split("/")[0], n = (navigator.language || "").toLowerCase();
+  var lang = /^(th|en|zh|ja)$/.test(first) ? first : /^zh/.test(n) ? "zh" : /^ja/.test(n) ? "ja" : /^en/.test(n) ? "en" : "th";
+  var base = root + lang + "/404/";
+  fetch(base + "index.html", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw r.status; return r.text(); }).then(function (h) {
+    document.open(); document.write(h.replace(/<head([^>]*)>/i, '<head$1><base href="' + base + '">')); document.close();
+  }).catch(function () { location.replace(base); });
+})();
+</script>
+</head>
+<body>
+<p>ไม่พบหน้านี้ / Page not found</p>
+<p><a href="/krungthep-kreetha/th/index.html">สนามกอล์ฟกรุงเทพกรีฑา</a> | <a href="/krungthep-kreetha/en/index.html">Krungthep Kreetha Golf Course</a></p>
+</body>
+</html>

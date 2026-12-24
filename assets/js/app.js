@@ -31,9 +31,18 @@ function onScroll() {
     const footer = document.querySelector(".site-footer").getBoundingClientRect().top < innerHeight - 40;
     const dock = document.querySelector("[data-dock]");
     const dockVisible = dock && (() => { const r = dock.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })();
-    bar.classList.toggle("is-hidden", footer || !!dockVisible || document.activeElement?.matches?.("input, select, textarea"));
+    const hide = footer || !!dockVisible || document.activeElement?.matches?.("input, select, textarea");
+    // Leaving a field (a tap on "Check details", say) closes the phone keyboard and would bring the bar back under
+    // the finger before the tap ends, so the press landed on the bar. A hidden bar waits until the press is over.
+    const wait = barHold - Date.now();
+    if (!hide && wait > 0 && bar.classList.contains("is-hidden")) { clearTimeout(barTimer); barTimer = setTimeout(onScroll, wait + 20); }
+    else bar.classList.toggle("is-hidden", hide);
   }
 }
+let barHold = 0, barTimer = 0;
+const holdBar = (ms) => { barHold = Math.max(barHold, Date.now() + ms); };
+document.addEventListener("pointerdown", () => holdBar(700), true);
+document.addEventListener("focusout", (e) => { if (e.target?.matches?.("input, select, textarea")) holdBar(700); }, true);
 addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
 addEventListener("resize", onScroll);
 document.addEventListener("focusin", onScroll);
