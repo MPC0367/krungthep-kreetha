@@ -1,0 +1,5 @@
+# The texts' tools compare files byte for byte: the same line ends on every computer.
+* text=auto eol=lf
+*.webp binary
+*.png binary
+*.jpg binary

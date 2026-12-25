@@ -289,3 +289,6 @@ if (strip) {
   render();
   getApi().then((api) => api.subscribe("conditions", render));
 }
+
+/* SPINE's preview (cms/README.md): only inside SPINE's own frame */
+if (window.parent !== window && /[?&]spine-preview=1(&|$)/.test(location.search)) for (const f of ["spine-preview.js", "preview-words.js"]) { const s = document.createElement("script"); s.async = false; s.src = new URL("../../cms/" + f, import.meta.url).href; document.head.append(s); }
