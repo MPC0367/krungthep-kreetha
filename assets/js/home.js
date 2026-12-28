@@ -2,6 +2,7 @@
 import { getApi, clientId } from "./api.js";
 import { addDays, bkkDate, dayKey, formatDate } from "./core/util.js";
 import { createPicker, onBangkokMidnight } from "./datepicker.js";
+import "./drift.js";
 
 const lang = document.documentElement.lang === "th" ? "th" : "en";
 const th = lang === "th";

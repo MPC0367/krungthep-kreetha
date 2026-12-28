@@ -570,8 +570,9 @@ html:not(.is-member) [data-member-avatar], html.is-member [data-member-login], h
 .school-body { padding: 0 16px 16px; display: grid; gap: 12px; }
 .school-body p { margin: 0; }
 .school-img { width: 100%; height: 160px; object-fit: cover; border-radius: 10px; }
-/* Auto-scrolling strip: drawn twice and moved by half its width for a seamless loop. Pauses on hover and
-   focus; with reduced motion it becomes a plain horizontal scroller. */
+/* Self-moving strip: drawn twice and moved by half its width for a seamless loop. src/client/drift.js takes it over
+   (.is-live): it moves by itself, and a trackpad, a wheel with Shift, a finger or a held mouse button moves it too. The
+   animation here is what is left without the script; with reduced motion that is a plain horizontal scroller. */
 .drift { margin: 0; display: grid; gap: 8px; min-width: 0; }
 .drift-view { overflow: hidden; border-radius: 14px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
 .drift-track { display: flex; gap: 10px; width: max-content; animation: drift var(--drift-dur, 40s) linear infinite; }
@@ -580,8 +581,14 @@ html:not(.is-member) [data-member-avatar], html.is-member [data-member-login], h
 .drift-track img { height: 100%; width: auto; display: block; object-fit: cover; transition: transform var(--t-reveal) var(--ease); }
 .drift-track button:hover img { transform: scale(1.03); }
 .drift-track button:focus-visible { outline: 2px solid var(--evergreen); outline-offset: -2px; }
+.drift-view.is-live { cursor: grab; touch-action: pan-y pinch-zoom; overscroll-behavior-x: contain; user-select: none; -webkit-user-select: none; }
+.drift-view.is-live .drift-track { animation: none; will-change: transform; }
+.drift-view.is-live .drift-track button { cursor: inherit; }
+.drift-view.is-live img { -webkit-user-drag: none; -webkit-touch-callout: none; }
+.drift-view.is-dragging { cursor: grabbing; }
+.drift-view.is-dragging .drift-track button:hover img { transform: none; }
 @keyframes drift { to { transform: translateX(calc(-50% - 5px)); } }
-@media (prefers-reduced-motion: reduce) { .drift-view { overflow-x: auto; -webkit-mask-image: none; mask-image: none; } .drift-track { animation: none; } .drift-track [data-dup] { display: none; } }
+@media (prefers-reduced-motion: reduce) { .drift-view { overflow-x: auto; -webkit-mask-image: none; mask-image: none; } .drift-track { animation: none; } .drift-track [data-dup] { display: none; } .drift-view.is-live { overflow: hidden; } .drift-view.is-live .drift-track [data-dup] { display: block; } }
 @media (max-width: 860px) { .fac-grid { grid-template-columns: 1fr; } .fac-body { padding-left: 0; } .fac-head { grid-template-columns: 2.4rem minmax(0, 1fr) 28px; } .fac-head .meta { display: none; } }
 @media (max-width: 640px) { .fac-head { padding: 16px 0; } .drift-track button { height: 170px; } }
 /* Visit map: drawn on a canvas from OpenStreetMap data in the site's palette; drags straight away. */
